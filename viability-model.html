@@ -241,7 +241,6 @@ th:first-child { font-family: var(--font-mono); }
 .q-num input:disabled { color: var(--ink-subtle); }
 .q.bad .q-num { border-color: var(--red-700); }
 .q-err { font-size: 14px; line-height: 20px; color: var(--red-700); }
-.ik-saved { display: grid; gap: 8px; max-width: 420px; }
 .ik-nav { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
 .ik-nav .sp { flex: 1; }
 .btn-secondary { background: var(--surface); border-color: var(--line-field); color: var(--ink); }
@@ -424,6 +423,9 @@ th:first-child { font-family: var(--font-mono); }
 // ===================== MODEL START =====================
 const S = x => { x = Math.max(0, Math.min(1, x)); const k = 8, L = v => 1 / (1 + Math.exp(-k * (v - 0.5))); return (L(x) - L(0)) / (L(1) - L(0)); };
 
+// Usage-based products set cost as a share of customer spend, so it moves with spend.
+const serveCost = p => p.type === 'usage' ? p.price * (p.costPct || 0) / 100 : p.costToServe;
+
 function simulate(p) {
   const M = p.mods || {};
   const H = Math.round(p.horizon);
@@ -494,7 +496,7 @@ function simulate(p) {
     const delivery = paidNew * upCost;
     const shipping = paidNew * ship;
     const acquisition = newU * cacEff;
-    const serve = units * p.costToServe + free * freeServe;
+    const serve = units * serveCost(p) + free * freeServe;
     const replacement = active * (upCost + ship) * replRate;
     const payroll = fte * p.costFTE * costIdx / 12;
     const overhead = p.overhead * costIdx + (t === 1 ? (p.launchCost || 0) : 0);
@@ -542,7 +544,7 @@ function unitEconomics(p) {
   const discount = list * annShare * annDisc;
   const billed = list - discount;
   const feeAmt = billed * subFee;
-  const serve = p.costToServe;
+  const serve = serveCost(p);
   const physical = M.upfront && M.physical;
   const repl = physical ? (p.upfrontCost + p.shipping) * p.replacement / 100 / 12 : 0;
   const unitMargin = billed - feeAmt - serve;
@@ -599,10 +601,10 @@ const GROUPS = [
   { id: 'horizon', title: 'Time frame', sub: '' },
 ];
 const FIELDS = [
-  { g: 'pricing', id: 'price', label: 'Monthly price', pre: '$', suf: '/mo', min: 1, max: 1000, step: 1, log: true, def: 15, help: 'What a customer pays each month, before any annual-plan discount. For usage-based products, use the average monthly bill.' },
+  { g: 'pricing', id: 'price', label: p => p.type === 'usage' ? 'Average spend' : 'Monthly price', pre: '$', suf: '/mo', min: 1, max: 1000, step: 1, log: true, def: 15, help: 'What a customer pays each month, before any annual-plan discount. For usage-based products, use the average monthly bill.' },
   { g: 'pricing', id: 'annualShare', mod: 'annual', label: 'On annual plans', suf: '%', min: 0, max: 100, step: 5, def: 40, help: 'Share of new customers who prepay for a year. They can only cancel at renewal.' },
   { g: 'pricing', id: 'annualDiscount', mod: 'annual', label: 'Annual discount', suf: '%', min: 0, max: 50, step: 1, def: 15, help: 'Discount offered for paying a year up front. 15–20% (“two months free”) is common.' },
-  { g: 'pricing', id: 'expansion', mod: 'expansion', label: 'Expansion', suf: '%/yr', min: 0, max: 100, step: 1, def: 10, help: 'How much a typical remaining customer’s spending grows each year from upgrades, add-ons or more usage.' },
+  { g: 'pricing', id: 'expansion', mod: 'expansion', label: p => p.type === 'usage' ? 'Usage growth' : 'Expansion', suf: '%/yr', min: 0, max: 100, step: 1, def: 10, help: 'How much a typical remaining customer’s spending grows each year from upgrades, add-ons or more usage.' },
   { g: 'pricing', id: 'priceGrowth', label: 'Price increase', suf: '%/yr', min: 0, max: 15, step: 0.5, def: 0, help: 'Yearly list-price increase applied to every customer.' },
 
   { g: 'ads', id: 'payShare', mod: 'ads', label: 'Share who pay', suf: '%', min: 0, max: 100, step: 0.5, def: 3, help: 'Share of new sign-ups who pay for the subscription, usually to remove ads or get extra features. The rest use the free version. 2–5% is typical; set 0 for an ads-only app.' },
@@ -618,7 +620,8 @@ const FIELDS = [
   { g: 'fees', id: 'cardFee', label: 'Payment fee', suf: '%', min: 0, max: 6, step: 0.1, def: 3, help: 'Card processing (Stripe and similar) on everything you bill directly.' },
   { g: 'fees', id: 'appFee', mod: 'platform', label: 'App store fee', suf: '%', min: 0, max: 30, step: 1, def: 30, help: 'Apple and Google take 30%, or 15% for small developers and for subscriptions after their first year.' },
   { g: 'fees', id: 'inAppShare', mod: 'platform', label: 'Billed in-app', suf: '%', min: 0, max: 100, step: 5, def: 100, help: 'Share of subscriptions billed through the app store. The rest are billed on your website at the payment fee.' },
-  { g: 'fees', id: 'costToServe', label: p => p.mods.ads ? 'Cost to serve, paying' : 'Cost to serve', pre: '$', suf: '/mo', min: 0, max: 200, step: 0.5, def: 2, help: 'Direct monthly cost of each customer: hosting, AI or API usage, SMS, support tools. AI-heavy products can spend half their price here.' },
+  { g: 'fees', id: 'costToServe', when: p => p.type !== 'usage', label: p => p.mods.ads ? 'Cost to serve, paying' : 'Cost to serve', pre: '$', suf: '/mo', min: 0, max: 200, step: 0.5, def: 2, help: 'Direct monthly cost of each customer: hosting, AI or API usage, SMS, support tools. AI-heavy products can spend half their price here.' },
+  { g: 'fees', id: 'costPct', when: p => p.type === 'usage', label: 'Cost of usage', suf: '%', min: 0, max: 150, step: 1, def: 35, help: 'Share of a customer’s spend that goes on delivering it: compute, AI or API calls, data. It rises and falls with usage. AI products often run 30–50%; above 100% loses money on every customer.' },
   { g: 'fees', id: 'replacement', mod: 'physical', label: 'Replaced per year', suf: '%', min: 0, max: 50, step: 1, def: 5, help: 'Share of customers who get a free replacement device each year (warranty, loss, damage).' },
 
   { g: 'retention', id: 'lifetime', label: p => p.mods.ads ? 'Paying user lifetime' : 'Average lifetime', suf: 'mo', min: 2, max: 120, step: 1, def: 24, help: 'How long a typical customer keeps paying. Monthly churn is 1 ÷ lifetime, so 24 months means about 4% cancel each month.' },
@@ -651,12 +654,6 @@ const FIELDS = [
 ];
 
 const TEMPLATES = {
-  hardware: {
-    name: 'Hardware + subscription',
-    desc: 'A device or kit bought once, plus a monthly subscription for the app or service. Hardware ties up cash and earns little margin, so the subscription has to carry the business.',
-    mods: { upfront: true, physical: true, platform: true, annual: false, expansion: false, ads: false },
-    v: {},
-  },
   consumer: {
     name: 'Subscription app',
     desc: 'An app individuals pay for monthly or yearly. Cheap to serve but churn is high, so the business lives or dies on acquisition cost and retention.',
@@ -673,7 +670,13 @@ const TEMPLATES = {
     name: 'Usage-based or AI product',
     desc: 'Customers pay based on how much they use, often an AI or API product. Revenue grows with usage, but so does the cost of compute, so gross margin is the number to watch.',
     mods: { upfront: false, physical: false, platform: false, annual: false, expansion: true, ads: false },
-    v: { price: 60, cac: 120, costToServe: 22, lifetime: 16, extraEarly: 5, expansion: 20, launch: 3, startNew: 100, peakNew: 1500, ramp: 24, tam: 3000, maxShare: 2, preFTE: 1, coreFTE: 3, custPerFTE: 4000, overhead: 8000, funding: 1000000, arrMult: 5 },
+    v: { price: 60, cac: 120, costToServe: 22, costPct: 37, lifetime: 16, extraEarly: 5, expansion: 20, launch: 3, startNew: 100, peakNew: 1500, ramp: 24, tam: 3000, maxShare: 2, preFTE: 1, coreFTE: 3, custPerFTE: 4000, overhead: 8000, funding: 1000000, arrMult: 5 },
+  },
+  hardware: {
+    name: 'Hardware + subscription',
+    desc: 'A device or kit bought once, plus a monthly subscription for the app or service. Hardware ties up cash and earns little margin, so the subscription has to carry the business.',
+    mods: { upfront: true, physical: true, platform: true, annual: false, expansion: false, ads: false },
+    v: {},
   },
 };
 
@@ -690,13 +693,14 @@ function normalize(inp) {
   for (const f of FIELDS) { const v = Number(inp[f.id]); if (inp[f.id] !== undefined && inp[f.id] !== null && isFinite(v)) out[f.id] = v; }
   const m = inp.mods && typeof inp.mods === 'object' ? inp.mods : {};
   for (const k of MODS) if (typeof m[k.id] === 'boolean') out.mods[k.id] = m[k.id];
+  if (out.type === 'usage' && inp.costPct == null && inp.costToServe != null && out.price > 0) out.costPct = Math.round(out.costToServe / out.price * 1000) / 10;
   if (!out.mods.upfront) out.mods.physical = false;
   return out;
 }
 
 const STORE_KEY = 'svm-inputs-v3';
 const LOCAL_SCEN_KEY = 'svm-scenarios-v1';
-let P = templateDefaults('hardware');
+let P = templateDefaults('consumer');
 let notes = '';
 let sensMetric = 'fund';
 let currentId = '';
@@ -743,6 +747,7 @@ const full = v => (v < 0 ? MINUS : '') + '$' + Math.round(Math.abs(v)).toLocaleS
 const monthLabel = m => `Month ${m} · Yr ${Math.ceil(m / 12)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const labelOf = f => typeof f.label === 'function' ? f.label(P) : f.label;
+const shown = f => (!f.mod || P.mods[f.mod]) && (!f.when || f.when(P));
 
 // ---------- build rail ----------
 const toSlider = (f, v) => f.log ? Math.log10(Math.max(f.min, v)) : v;
@@ -813,7 +818,7 @@ function syncInputs() {
   for (const m of MODS) document.getElementById('mod-' + m.id).checked = !!P.mods[m.id];
   for (const f of FIELDS) {
     const row = document.getElementById('f-' + f.id);
-    row.hidden = !!f.mod && !P.mods[f.mod];
+    row.hidden = !shown(f);
     const lab = labelOf(f);
     row.querySelector('label').textContent = lab;
     const r = document.getElementById(f.id + '-r'); r.setAttribute('aria-label', lab); r.value = toSlider(f, P[f.id]);
@@ -821,7 +826,7 @@ function syncInputs() {
   }
   for (const g of GROUPS) {
     const rows = FIELDS.filter(f => f.g === g.id);
-    document.getElementById('g-' + g.id).hidden = (g.mod && !P.mods[g.mod]) || rows.every(f => f.mod && !P.mods[f.mod]);
+    document.getElementById('g-' + g.id).hidden = (g.mod && !P.mods[g.mod]) || rows.every(f => !shown(f));
   }
   scenNotes.value = notes;
 }
@@ -849,7 +854,7 @@ function renderScenarioUI() {
   const b = baseline();
   let n = 0;
   for (const f of FIELDS) {
-    const visible = !f.mod || P.mods[f.mod];
+    const visible = shown(f);
     const mod = visible && b[f.id] !== P[f.id];
     if (mod) n++;
     document.getElementById('f-' + f.id).classList.toggle('mod', mod);
@@ -866,12 +871,11 @@ function renderScenarioUI() {
   scenStatus.textContent = flashMsg || `${state} · ${storeNote}`;
   let na = 0;
   for (const f of FIELDS) {
-    const on = assumed.has(f.id) && (!f.mod || P.mods[f.mod]);
+    const on = assumed.has(f.id) && shown(f);
     if (on) na++;
     document.getElementById('f-' + f.id).classList.toggle('assumed', on);
   }
   document.getElementById('assumed-note').textContent = na ? `${na} input${na > 1 ? 's use' : ' uses'} a typical value, marked “assumed” below. Change any input and the charts update.` : 'Change any input and the charts update.';
-  if (view === 'intake' && step === 0 && typeof renderIntake === 'function') renderIntake();
 }
 function flash(msg) {
   flashMsg = msg; renderScenarioUI();
@@ -1190,10 +1194,10 @@ function renderLifecycle() {
   }
   if (!ads || U.payShare > 0) {
     if (ads) monthly.push(`<span class="sublabel">Paying user · ${pct(U.payShare)} of sign-ups</span>`);
-    monthly.push(line('Price', money(U.list, 2)));
+    monthly.push(line(P.type === 'usage' ? 'Average spend' : 'Price', money(U.list, 2)));
     if (U.discount) monthly.push(line('Average annual-plan discount', neg(U.discount)));
     monthly.push(line(`Store and payment fees (${(U.subFee * 100).toFixed(1)}%)`, neg(U.feeAmt)));
-    monthly.push(line('Cost to serve', neg(U.serve)));
+    monthly.push(line(P.type === 'usage' ? `Cost of usage (${P.costPct}%)` : 'Cost to serve', neg(U.serve)));
     if (U.repl) monthly.push(line('Replacements', neg(U.repl)));
     monthly.push(line('Monthly margin', money(U.margin, 2), 'total'));
     const gpCls = U.grossPct >= 0.7 ? 'good' : U.grossPct >= 0.5 ? 'warn' : 'crit';
@@ -1222,9 +1226,9 @@ function renderLifecycle() {
 }
 
 const SENS = [
-  ['price', 'Price'], ['upfrontPrice', 'Upfront price', 'upfront'], ['upfrontCost', 'Cost to deliver', 'upfront'],
-  ['cac', 'Acquisition cost'], ['lifetime', 'Customer lifetime'], ['growthScale', 'New-customer volume'], ['expansion', 'Expansion rate', 'expansion'],
-  ['annualShare', 'Share on annual plans', 'annual'], ['appFee', 'App store fee', 'platform'], ['costToServe', 'Cost to serve'], ['cpm', 'Ad eCPM', 'ads'], ['adViews', 'Ad views per user', 'ads'], ['payShare', 'Share who pay', 'ads'], ['freeLifetime', 'Free user lifetime', 'ads'],
+  ['price', () => P.type === 'usage' ? 'Average spend' : 'Price'], ['upfrontPrice', 'Upfront price', 'upfront'], ['upfrontCost', 'Cost to deliver', 'upfront'],
+  ['cac', 'Acquisition cost'], ['lifetime', 'Customer lifetime'], ['growthScale', 'New-customer volume'], ['expansion', () => P.type === 'usage' ? 'Usage growth' : 'Expansion rate', 'expansion'],
+  ['annualShare', 'Share on annual plans', 'annual'], ['appFee', 'App store fee', 'platform'], ['costToServe', 'Cost to serve'], ['costPct', 'Cost of usage'], ['cpm', 'Ad eCPM', 'ads'], ['adViews', 'Ad views per user', 'ads'], ['payShare', 'Share who pay', 'ads'], ['freeLifetime', 'Free user lifetime', 'ads'],
   ['costFTE', 'Cost per FTE'], ['overhead', 'Other monthly costs'],
 ];
 function renderSens() {
@@ -1239,6 +1243,7 @@ function renderSens() {
   for (const [k, lab, mod] of SENS) {
     if (mod && !P.mods[mod]) continue;
     if (!pp[k]) continue;
+    const fld = fieldById(k); if (fld && !shown(fld)) continue;
     const label = typeof lab === 'function' ? lab() : lab;
     const hi = metric(simulate({ ...pp, [k]: pp[k] * 1.2 })), lo = metric(simulate({ ...pp, [k]: pp[k] * 0.8 }));
     out.push({ label, hi, lo, dh: better(hi), dl: better(lo) });
@@ -1285,13 +1290,12 @@ function recompute() {
 // ---------- intake ----------
 // One screen per step. Steps with `when` only appear if that part of the business is ticked.
 const INTAKE_STEPS = [
-  { id: 'welcome' },
   { id: 'type', title: 'What are you building?', lede: 'Pick the closest match. It sets a typical starting value for every question after this.' },
   { id: 'mods', title: 'How does it make money?', lede: 'Every product here charges a monthly price. Tick anything else that applies.' },
   { id: 'upfront', title: 'The one-time purchase', lede: 'What a new customer buys once, when they sign up.', when: p => p.mods.upfront, fields: ['upfrontPrice', 'upfrontCost', 'shipping'] },
   { id: 'ads', title: 'The free tier', lede: 'How many people pay, and what the rest earn you in ads.', when: p => p.mods.ads, fields: ['payShare', 'adViews', 'cpm'] },
   { id: 'fees', title: 'Fees and plans', lede: 'The extras you ticked that change what you keep from each customer.', when: p => p.mods.platform || p.mods.annual || p.mods.expansion, fields: ['appFee', 'annualShare', 'expansion'] },
-  { id: 'pricing', title: 'Pricing', lede: 'What one paying customer brings in each month, and what they cost you.', fields: ['price', 'costToServe'] },
+  { id: 'pricing', title: 'Pricing', lede: 'What one paying customer brings in each month, and what they cost you.', fields: ['price', 'costToServe', 'costPct'] },
   { id: 'customers', title: 'Customers', lede: 'How fast you win customers, what each one costs to win, and how long they stay.', fields: ['startNew', 'peakNew', 'ramp', 'cac', 'lifetime', 'tam'] },
   { id: 'team', title: 'Team and costs', lede: 'The people and fixed costs the business carries.', fields: ['preFTE', 'coreFTE', 'costFTE', 'overhead'] },
   { id: 'cash', title: 'Cash and timing', lede: 'The money you have, and the period to look at.', fields: ['funding', 'launch', 'horizon'] },
@@ -1306,8 +1310,9 @@ const QUESTION = {
   cpm: 'What do you earn per 1,000 ads shown (eCPM)?',
   appFee: 'What cut does the app store take?',
   annualShare: 'What share of customers will pay yearly?',
-  expansion: 'How much does a customer’s spending grow each year?',
-  price: 'What does a customer pay each month?',
+  expansion: p => p.type === 'usage' ? 'How much does a customer’s usage grow each year?' : 'How much does a customer’s spending grow each year?',
+  price: p => p.type === 'usage' ? 'What does a typical customer spend each month?' : 'What does a customer pay each month?',
+  costPct: 'What share of that spend goes on compute and delivery?',
   costToServe: 'What does one paying customer cost you each month?',
   startNew: 'How many new customers a month right after launch?',
   peakNew: 'How many new customers a month at full speed?',
@@ -1325,16 +1330,15 @@ const QUESTION = {
 };
 const fieldById = id => FIELDS.find(f => f.id === id);
 const activeSteps = () => INTAKE_STEPS.filter(s => !s.when || s.when(P));
-const stepFields = s => (s.fields || []).map(fieldById).filter(f => !f.mod || P.mods[f.mod]);
+const stepFields = s => (s.fields || []).map(fieldById).filter(shown);
 const typical = id => templateDefaults(P.type)[id];
 const showVal = (f, v) => `${f.pre || ''}${Number(v).toLocaleString('en-US')}${f.suf ? (/^[a-z]{2,}/i.test(f.suf) ? ' ' : '') + f.suf : ''}`;
 
 const ikBody = document.getElementById('ik-body');
 function renderProgress() {
-  const steps = activeSteps(), last = steps.length - 1;
-  document.getElementById('ik-progress').hidden = step === 0;
-  document.getElementById('ik-count').textContent = `Step ${step} of ${last}`;
-  document.getElementById('ik-fill').style.width = (step / last * 100) + '%';
+  const n = activeSteps().length;
+  document.getElementById('ik-count').textContent = `Step ${step + 1} of ${n}`;
+  document.getElementById('ik-fill').style.width = ((step + 1) / n * 100) + '%';
 }
 function renderIntake(focus) {
   const steps = activeSteps();
@@ -1342,25 +1346,11 @@ function renderIntake(focus) {
   const s = steps[step];
   renderProgress();
   document.getElementById('ik-back').hidden = step === 0;
-  document.getElementById('ik-next').textContent = s.id === 'welcome' ? 'Start' : s.id === 'review' ? 'See results' : 'Next';
+  document.getElementById('ik-next').textContent = s.id === 'review' ? 'See results' : 'Next';
   document.getElementById('ik-skip').hidden = s.id === 'review';
   const head = `<div class="ik-head"><h2 tabindex="-1">${s.title}</h2><p class="ik-lede">${s.lede}</p></div>`;
   let h = '';
-  if (s.id === 'welcome') {
-    const keep = (document.getElementById('ik-scen') || {}).value;
-    h = `<div class="ik-head"><h2 tabindex="-1">A few questions, then your numbers</h2><p class="ik-lede">It takes about two minutes. Answer what you know and tick “Not sure” for the rest. Every answer can be changed on the results screen.</p></div>`;
-    if (scenarios.length) h += `<div class="ik-saved"><label for="ik-scen" class="eyebrow">Or open a saved scenario</label><div class="scen-save"><select id="ik-scen">${scenarios.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><button type="button" class="btn btn-secondary" id="ik-open">Open</button></div></div>`;
-    ikBody.innerHTML = h;
-    const sel = document.getElementById('ik-scen');
-    if (sel) {
-      if (keep && scenarios.some(x => x.id === keep)) sel.value = keep;
-      document.getElementById('ik-open').addEventListener('click', () => {
-        const sc = scenarios.find(x => x.id === sel.value); if (!sc) return;
-        currentId = sc.id; P = normalize(sc.inputs); notes = sc.notes || ''; scenName.value = sc.name;
-        clearIntake(); showResults();
-      });
-    }
-  } else if (s.id === 'type') {
+  if (s.id === 'type') {
     h = head + `<fieldset class="opts"><legend class="eyebrow" style="margin-bottom:8px">Product type</legend>` + Object.entries(TEMPLATES).map(([k, t]) => `<label class="opt"><input type="radio" name="ik-type" value="${k}"${k === P.type ? ' checked' : ''}><span class="opt-t">${t.name}</span><span class="opt-d">${t.desc}</span></label>`).join('') + `</fieldset>`;
     ikBody.innerHTML = h;
     ikBody.querySelectorAll('input[name=ik-type]').forEach(r => r.addEventListener('change', () => {
@@ -1383,7 +1373,7 @@ function renderIntake(focus) {
   } else if (s.id === 'review') {
     h = head;
     for (const st of steps) {
-      if (st.id === 'welcome' || st.id === 'review') continue;
+      if (st.id === 'review') continue;
       let lines = '';
       if (st.id === 'type') lines = `<div class="line"><span>Product type</span><b>${TEMPLATES[P.type].name}</b></div>`;
       else if (st.id === 'mods') { const on = MODS.filter(m => P.mods[m.id]); lines = on.length ? on.map(m => `<div class="line"><span>${m.label}</span><b>Yes</b></div>`).join('') : `<div class="line"><span>Monthly subscription only</span><b>Yes</b></div>`; }
@@ -1396,7 +1386,7 @@ function renderIntake(focus) {
     h = head + stepFields(s).map(f => {
       const ns = unsure.has(f.id);
       return `<div class="q" id="q-${f.id}">
-        <label class="q-l" for="ik-${f.id}">${QUESTION[f.id] || labelOf(f)}</label>
+        <label class="q-l" for="ik-${f.id}">${typeof QUESTION[f.id] === 'function' ? QUESTION[f.id](P) : QUESTION[f.id] || labelOf(f)}</label>
         <p class="q-h" id="qh-${f.id}">${esc(f.help)}</p>
         <div class="q-row">
           <div class="num q-num">${f.pre ? `<span>${f.pre}</span>` : ''}<input type="number" id="ik-${f.id}" step="any" min="0" inputmode="decimal" value="${ns ? typical(f.id) : P[f.id]}" aria-describedby="qh-${f.id} qe-${f.id}"${ns ? ' disabled' : ''}>${f.suf ? `<span>${f.suf}</span>` : ''}</div>
@@ -1458,7 +1448,7 @@ document.getElementById('ik-form').addEventListener('submit', ev => {
 });
 document.getElementById('ik-back').addEventListener('click', () => { step = Math.max(0, step - 1); save(); renderIntake(true); });
 document.getElementById('ik-skip').addEventListener('click', showResults);
-document.getElementById('restart').addEventListener('click', () => { view = 'intake'; step = 1; applyView(); save(); renderIntake(true); });
+document.getElementById('restart').addEventListener('click', () => { view = 'intake'; step = 0; applyView(); save(); renderIntake(true); });
 
 // Paula's contact or booking page; the header link stays hidden until this is set.
 const WORK_WITH_ME_URL = '';
