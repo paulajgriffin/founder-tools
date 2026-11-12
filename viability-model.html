@@ -1,0 +1,1209 @@
+<title>Startup Viability Model</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<style>
+/* Layout: a Paula Griffin founder tool. Tool header across the top, then the tool title, then a sticky input rail beside a results column (funding, lifecycle, charts, sensitivity, table, glossary). Light only, white page, flat. Tokens from the paula-griffin design system. */
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-alt: #f8fafa;
+  --line: #dfe4e3;
+  --line-field: #7e8a88;
+  --ink: #1f2b2a;
+  --ink-muted: #4a5654;
+  --ink-subtle: #5b6765;
+  --on-dark: #ffffff;
+  --orange-500: #f0743e;
+  --orange-700: #c24e1c;
+  --sky-100: #eef8fc;
+  --sky-600: #2a7da3;
+  --sky-800: #2d5566;
+  --sun-100: #fff6cc;
+  --sun-900: #5a4500;
+  --jade-500: #5c8a6e;
+  --jade-100: #e7f0ea;
+  --jade-800: #2c4e3a;
+  --red-700: #b42318;
+  --red-100: #feebe8;
+  --chart-1: #c24e1c;
+  --chart-2: #2a7da3;
+  --chart-3: #1f2b2a;
+  --chart-4: #5c8a6e;
+  --chart-muted: #8a9593;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #c24e1c;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.no-xp .xp { display: none !important; }
+body { background: var(--surface); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 26px; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-sans); text-wrap: balance; margin: 0; color: var(--ink); }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid transparent; box-shadow: var(--focus-ring); }
+.eyebrow { margin: 0; font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+
+/* ---------- Tool header ---------- */
+.pg-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; background: var(--surface); border-bottom: 1px solid var(--line); padding-block: 16px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+.pg-header__brand { display: inline-flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+/* Full logo: mark as tall as the type, bars on the text baseline, 0.4em gap before the name. */
+.pg-wordmark { display: inline-flex; align-items: baseline; gap: 0.4em; font-family: var(--font-sans); font-weight: 700; font-size: 18px; line-height: 24px; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
+.pg-logomark { display: block; flex: none; width: 1em; height: 1em; }
+.pg-header__context { font-size: 14px; color: var(--ink-subtle); }
+.pg-header__context::before { content: "·"; margin-right: 8px; }
+.pg-header__cta-link { font-size: 15px; font-weight: 600; color: var(--orange-700); text-decoration: none; border-radius: 4px; }
+.pg-header__cta-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Page ---------- */
+.page { max-width: 1320px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); display: grid; gap: 32px; }
+@media (max-width: 640px) { .page { padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+.intro { display: grid; gap: 12px; max-width: 680px; }
+.intro h1 { font-size: 44px; line-height: 50px; font-weight: 700; letter-spacing: -0.025em; }
+@media (max-width: 720px) { .intro h1 { font-size: 32px; line-height: 40px; letter-spacing: -0.015em; } }
+.intro p { font-size: 18px; line-height: 30px; color: var(--ink-muted); }
+.app { display: grid; grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); gap: 24px; }
+@media (max-width: 960px) { .app { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Rail ---------- */
+.rail { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); display: flex; flex-direction: column; }
+@media (max-width: 960px) { .rail { position: static; max-height: none; } }
+.rail-head { padding: 16px; border-bottom: 1px solid var(--line); display: grid; gap: 16px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; line-height: 22px; color: var(--ink-muted); cursor: pointer; }
+.toggle input, .mod-row input { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; }
+.stack { display: grid; gap: 8px; }
+select, .stack input[type="text"], textarea { width: 100%; min-width: 0; height: 40px; padding: 0 12px; border-radius: var(--radius-md); border: 1px solid var(--line-field); background: var(--surface); font-size: 15px; color: var(--ink); }
+textarea { height: auto; min-height: 44px; padding: 8px 12px; resize: vertical; font-size: 14px; line-height: 20px; }
+::placeholder { color: var(--ink-subtle); }
+.scen-save { display: flex; gap: 8px; }
+.btn { font-family: var(--font-sans); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-md); border: 1px solid transparent; cursor: pointer; line-height: 1; white-space: nowrap; height: 40px; padding: 0 16px; font-size: 15px; flex-shrink: 0; }
+.btn-primary { background: var(--ink); color: var(--on-dark); }
+.btn-primary:hover { background: var(--ink-muted); }
+.btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+.btn-danger { background: var(--red-700); color: var(--on-dark); height: 32px; padding: 0 12px; font-size: 14px; }
+.link-btn { border: 0; background: none; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 14px; padding: 0; flex-shrink: 0; border-radius: 4px; }
+.link-btn:hover { color: var(--ink); }
+.scen-foot { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.scen-foot .hint { min-width: 0; }
+.scen-confirm { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 14px; line-height: 22px; background: var(--red-100); color: var(--red-700); border-radius: var(--radius-md); padding: 8px 12px; }
+.scen-confirm span { flex: 1 1 140px; min-width: 0; }
+.xp-box { font-size: 14px; color: var(--ink-muted); line-height: 22px; background: var(--surface-alt); border-radius: var(--radius-md); padding: 8px 12px; }
+.hint, .xp.small { font-size: 13px; line-height: 18px; color: var(--ink-subtle); }
+
+.mods { display: grid; gap: 8px; }
+.mod-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: start; cursor: pointer; }
+.mod-row input { margin-top: 3px; }
+.mod-row > span:first-of-type { font-size: 14px; line-height: 22px; }
+.mod-row.mod > span:first-of-type::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--sky-600); margin-left: 6px; vertical-align: 2px; }
+.mod-row .xp { grid-column: 2; }
+
+.grp { padding: 12px 16px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+.grp:last-child { border-bottom: 0; }
+.grp h2 { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.grp h2 span { letter-spacing: .02em; text-transform: none; color: var(--ink-subtle); font-weight: 400; }
+.f { display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, 80px) 112px; gap: 2px 10px; align-items: center; min-height: 36px; }
+.f label { font-size: 14px; line-height: 18px; font-weight: 600; }
+.no-xp .f label.has-hint { text-decoration: underline dotted var(--line-field); text-underline-offset: 3px; cursor: help; }
+.f.mod label::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--sky-600); margin-right: 6px; vertical-align: 2px; }
+.f .xp { grid-column: 1 / -1; margin-bottom: 6px; }
+.num { display: flex; align-items: center; gap: 2px; height: 32px; background: var(--surface); border: 1px solid var(--line-field); border-radius: var(--radius-md); padding: 0 8px; }
+.num:focus-within { box-shadow: var(--focus-ring); }
+.f.mod .num { background: var(--sky-100); border-color: var(--sky-600); }
+.num span { font-family: var(--font-mono); color: var(--ink-subtle); font-size: 12px; white-space: nowrap; }
+.num input { width: 100%; min-width: 0; border: 0; background: transparent; text-align: right; font-family: var(--font-mono); font-size: 14px; padding: 0; -moz-appearance: textfield; }
+.num input:focus-visible { box-shadow: none; }
+.num input::-webkit-inner-spin-button, .num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="range"] { width: 100%; accent-color: var(--ink); margin: 0; }
+
+/* ---------- Results ---------- */
+.main { display: grid; gap: 24px; min-width: 0; align-content: start; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.section-head h2 { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+.section-head p { color: var(--ink-muted); font-size: 14px; line-height: 22px; }
+.lede { color: var(--ink-muted); font-size: 14px; line-height: 22px; max-width: 680px; }
+
+.overview { padding: 24px; display: grid; gap: 20px; }
+.verdict { display: grid; gap: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; font-weight: 600; padding: 4px 12px 4px 8px; border-radius: var(--radius-md); width: fit-content; }
+.chip svg { width: 18px; height: 18px; flex: none; }
+.chip.good { color: var(--jade-800); background: var(--jade-100); }
+.chip.warn { color: var(--sun-900); background: var(--sun-100); }
+.chip.crit { color: var(--red-700); background: var(--red-100); }
+.verdict h2 { font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.015em; }
+@media (max-width: 640px) { .verdict h2 { font-size: 26px; line-height: 32px; } }
+.verdict p { color: var(--ink-muted); max-width: 680px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+.kpi { background: var(--sky-100); border-radius: var(--radius-lg); padding: 16px 20px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.kpi .k { font-size: 14px; line-height: 20px; color: var(--sky-800); font-weight: 600; }
+.kpi .v { font-family: var(--font-mono); font-size: 28px; line-height: 34px; font-weight: 500; letter-spacing: -0.02em; color: var(--ink); }
+.kpi.lead .v { font-size: 40px; line-height: 44px; }
+.kpi .s { font-size: 14px; line-height: 20px; color: var(--sky-800); }
+.kpi .xp { font-size: 13px; color: var(--sky-800); line-height: 18px; margin-top: 4px; }
+
+.lifecycle { padding: 24px; display: grid; gap: 16px; }
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px 32px; }
+.stage { display: grid; gap: 4px; align-content: start; }
+.stage > .xp { font-size: 13px; color: var(--ink-subtle); line-height: 18px; margin-bottom: 4px; }
+.line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 22px; color: var(--ink-muted); }
+.line b { color: var(--ink); font-weight: 400; font-family: var(--font-mono); font-size: 14px; white-space: nowrap; }
+.line.total { border-top: 1.5px solid var(--ink); padding-top: 6px; margin-top: 2px; color: var(--ink); font-weight: 600; }
+.line.total b { font-weight: 500; }
+.sublabel { font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 8px; }
+.sublabel:first-of-type { margin-top: 0; }
+
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.charts .wide { grid-column: 1 / -1; }
+@media (max-width: 800px) { .charts { grid-template-columns: minmax(0, 1fr); } }
+.chart-card { padding: 20px 20px 12px; margin: 0; display: grid; gap: 8px; min-width: 0; align-content: start; }
+.chart-card figcaption { display: grid; gap: 4px; }
+.chart-card h3 { font-size: 17px; line-height: 26px; font-weight: 600; }
+.chart-card .xp { font-size: 13px; color: var(--ink-subtle); line-height: 18px; max-width: 680px; }
+.plot { position: relative; min-width: 0; touch-action: pan-y; }
+.plot svg { display: block; width: 100%; overflow: visible; }
+.plot text { font-family: var(--font-mono); font-size: 12px; fill: var(--ink-subtle); }
+.plot text.lbl, .plot text.end { font-family: var(--font-sans); font-size: 13px; fill: var(--ink); font-weight: 600; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line-field); border-radius: var(--radius-md); padding: 8px 12px; font-size: 13px; line-height: 20px; min-width: 160px; z-index: 3; display: grid; gap: 2px; }
+.tip .t { font-family: var(--font-mono); font-size: 12px; color: var(--ink-subtle); }
+.tip .r { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-muted); }
+.tip .r b { color: var(--ink); font-weight: 400; font-family: var(--font-mono); }
+.tip .r i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+.sens { padding: 24px; display: grid; gap: 16px; }
+.sens-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-muted); align-items: center; }
+.sens-legend i { display: inline-block; width: 12px; height: 12px; border-radius: var(--radius-sm); margin-right: 6px; vertical-align: -1px; }
+#sens-base { font-family: var(--font-mono); font-size: 12px; color: var(--ink-subtle); }
+.seg { display: inline-grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line-field); border-radius: var(--radius-md); overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 0 14px; height: 36px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--ink-muted); }
+.seg button + button { border-left: 1px solid var(--line-field); }
+.seg button[aria-pressed="true"] { background: var(--sky-100); color: var(--ink); }
+.tor { display: grid; gap: 10px; }
+.tor-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 150px; gap: 12px; align-items: center; font-size: 14px; }
+@media (max-width: 620px) { .tor-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .tor-axis { display: none !important; } }
+.tor-track { position: relative; height: 22px; }
+.tor-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1.5px; background: var(--ink); }
+.tor-bar { position: absolute; height: 9px; }
+.tor-bar.hi { top: 1px; background: var(--chart-1); }
+.tor-bar.lo { top: 12px; background: var(--chart-2); }
+.tor-bar.pos { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.tor-bar.neg { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.tor-vals { font-family: var(--font-mono); font-size: 12px; line-height: 18px; color: var(--ink-muted); display: grid; }
+.tor-axis { display: grid; grid-template-columns: 170px minmax(0, 1fr) 150px; gap: 12px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-subtle); }
+.tor-axis div { display: flex; justify-content: space-between; }
+
+.table-card { padding: 24px; display: grid; gap: 12px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 22px; color: var(--ink); }
+th { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); text-align: right; padding: 8px 12px; border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: right; font-family: var(--font-mono); font-size: 14px; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; font-family: var(--font-sans); }
+th:first-child { font-family: var(--font-mono); }
+
+.notes { padding: 24px; display: grid; gap: 16px; }
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px 32px; }
+.note { display: grid; gap: 4px; align-content: start; }
+.note h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.note p { color: var(--ink-muted); font-size: 14px; line-height: 22px; max-width: 62ch; }
+</style>
+
+<header class="pg-header">
+  <span class="pg-header__brand"><span class="pg-wordmark"><svg class="pg-logomark" viewBox="2 2 28 28" aria-hidden="true" focusable="false"><path fill="#5c8a6e" d="M2 30V28a4 4 0 0 1 8 0V30z"/><path fill="#96d6ef" d="M12 30V20a4 4 0 0 1 8 0V30z"/><path fill="#f0743e" d="M22 30V6a4 4 0 0 1 8 0V30z"/></svg><span>Paula Griffin</span></span><span class="pg-header__context">Free founder tools</span></span>
+  <a class="pg-header__cta-link" id="cta" href="#" target="_blank" rel="noopener" hidden>Work with me</a>
+</header>
+
+<div class="page">
+  <div class="intro">
+    <p class="eyebrow">Startup viability model</p>
+    <h1>Can your startup pay for itself?</h1>
+    <p>Put in your best guesses about price, costs and growth. You’ll see how much money you need before the business earns it back, and which guesses matter most.</p>
+  </div>
+
+<div class="app">
+  <aside class="rail" aria-label="Model inputs">
+    <div class="rail-head">
+      <label class="toggle"><input type="checkbox" id="explain"> Show explanations</label>
+
+      <div class="stack">
+        <label for="scen" class="eyebrow">Scenario</label>
+        <select id="scen"></select>
+        <div class="scen-save">
+          <input type="text" id="scen-name" placeholder="Name this scenario" maxlength="60" aria-label="Scenario name" autocomplete="off">
+          <button type="button" class="btn-primary" id="scen-save" disabled>Save</button>
+        </div>
+        <textarea id="scen-notes" rows="2" maxlength="2000" placeholder="Notes: assumptions, sources, open questions" aria-label="Scenario notes"></textarea>
+        <div class="scen-foot"><span class="hint" id="scen-status" aria-live="polite"></span><button type="button" class="link-btn" id="scen-del" hidden>Delete</button></div>
+        <div class="scen-confirm" id="scen-confirm" hidden><span id="scen-confirm-text"></span><button type="button" class="btn-danger" id="scen-del-yes">Delete</button><button type="button" class="link-btn" id="scen-del-no">Cancel</button></div>
+        <p class="xp xp-box">Each scenario is one set of guesses about your business. Save several (cautious, likely, hopeful) and switch between them to see how much the answer depends on what you assume.</p>
+      </div>
+
+      <div class="stack">
+        <label for="ptype" class="eyebrow">Product type</label>
+        <select id="ptype"></select>
+        <p class="xp xp-box" id="ptype-desc"></p>
+      </div>
+
+      <div class="stack">
+        <span class="eyebrow">What the business includes</span>
+        <div class="mods" id="mods"></div>
+      </div>
+    </div>
+    <div id="groups"></div>
+  </aside>
+
+  <main class="main">
+    <section class="card overview" aria-label="Funding and payback">
+      <div class="verdict" id="verdict" aria-live="polite"></div>
+      <div class="kpis" id="kpis"></div>
+    </section>
+
+    <section class="card lifecycle" id="lifecycle" aria-label="Customer lifecycle"></section>
+
+    <section class="charts" aria-label="Charts">
+      <figure class="card chart-card wide">
+        <figcaption><p class="eyebrow">Cumulative cash</p><h3 id="t-cash"></h3></figcaption>
+        <p class="xp">All cash in minus all cash out since month 1. The lowest point is how much money you need to raise. Where the line climbs back above $0, the business has earned back everything it spent. If it dips below the red line, the funding runs out first.</p>
+        <div class="plot" id="ch-cash"></div>
+      </figure>
+      <figure class="card chart-card wide">
+        <figcaption><p class="eyebrow">Monthly revenue, costs and profit</p><h3 id="t-pnl"></h3></figcaption>
+        <p class="xp">Money earned and spent each month, counted when it is earned rather than when the cash arrives. Net profit is the gap between the two. Hover any chart to see exact numbers.</p>
+        <div class="plot" id="ch-pnl"></div>
+      </figure>
+      <figure class="card chart-card">
+        <figcaption><p class="eyebrow" id="e-subs">Active customers</p><h3 id="t-subs"></h3></figcaption>
+        <p class="xp">Paying customers at each month's end: new sign-ups added, cancellations removed. The curve flattens where cancellations catch up with sign-ups, or as you near the market ceiling. With a free tier, free and paying users are shown separately.</p>
+        <div class="plot" id="ch-subs"></div>
+      </figure>
+      <figure class="card chart-card">
+        <figcaption><p class="eyebrow" id="e-new">New customers per month</p><h3 id="t-new"></h3></figcaption>
+        <p class="xp">Sign-ups ramp up along an S-curve after launch: slow at first, fastest in the middle, then leveling off. They slow again as the market fills up.</p>
+        <div class="plot" id="ch-new"></div>
+      </figure>
+      <figure class="card chart-card">
+        <figcaption><p class="eyebrow">Team size (FTE)</p><h3 id="t-fte"></h3></figcaption>
+        <p class="xp">Full-time equivalents on payroll. Two half-time people count as 1 FTE. The team grows from the core team as more customers need support.</p>
+        <div class="plot" id="ch-fte"></div>
+      </figure>
+      <figure class="card chart-card">
+        <figcaption><p class="eyebrow">Where each month's revenue goes</p><h3 id="t-mix"></h3></figcaption>
+        <p class="xp">Each kind of cost as a share of that month's revenue. Above 100% means that cost alone is bigger than revenue. In a healthy business, the team and acquisition shares shrink over time while serving costs stay steady.</p>
+        <div class="plot" id="ch-mix"></div>
+      </figure>
+    </section>
+
+    <section class="card sens">
+      <div class="section-head">
+        <div>
+          <h2>What moves the answer most</h2>
+          <p>Each input changed by 20% up and down, everything else held still.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Sensitivity metric" style="min-width:280px">
+          <button type="button" id="sm-fund" aria-pressed="true">Funding needed</button>
+          <button type="button" id="sm-cash" aria-pressed="false">Cash at end</button>
+        </div>
+      </div>
+      <p class="xp lede">Long bars are the guesses that matter most, so test them first with real customers, quotes or experiments. Short bars barely change the outcome, so a rough guess is fine.</p>
+      <div class="sens-legend"><span><i style="background:var(--chart-1)"></i>Input +20%</span><span><i style="background:var(--chart-2)"></i>Input −20%</span><span id="sens-base"></span></div>
+      <div class="tor-axis"><span></span><div><span>← Worse</span><span>Better →</span></div><span></span></div>
+      <div class="tor" id="tor"></div>
+    </section>
+
+    <section class="card table-card">
+      <div class="section-head"><h2>Year by year</h2><p>Totals for each 12-month period; customers and team at year end.</p></div>
+      <p class="xp lede">Cash flow differs from net profit when money moves at a different time than it is counted, for example inventory paid for before it sells, or annual plans paid a year in advance.</p>
+      <div class="table-wrap"><table id="yearly"></table></div>
+    </section>
+
+    <section class="card notes">
+      <div class="section-head"><h2>Key terms</h2><p>The vocabulary investors and founders use for these numbers.</p></div>
+      <div class="notes-grid">
+        <div class="note"><h3>Churn</h3><p>The share of customers who cancel each month. Churn of 4% a month means the average customer stays about 25 months (1 ÷ 0.04).</p></div>
+        <div class="note"><h3>CAC (customer acquisition cost)</h3><p>What you spend on marketing and sales to win one new customer: ads, sales salaries and commissions, referral rewards, trade shows.</p></div>
+        <div class="note"><h3>Gross margin</h3><p>The share of revenue left after the direct cost of serving customers (hosting, AI or API usage, payment fees, support tools), before salaries and overhead. Pure software usually runs 70–85%.</p></div>
+        <div class="note"><h3>LTV (lifetime value)</h3><p>The gross profit one customer brings in over their whole time as a customer, before what it cost to acquire them.</p></div>
+        <div class="note"><h3>LTV : CAC</h3><p>How many dollars of lifetime gross profit each dollar of acquisition spend brings back. 3 or more is a common benchmark. Below 1, every new customer loses money.</p></div>
+        <div class="note"><h3>CAC payback</h3><p>Months of a customer's margin needed to earn back what it cost to acquire them. Under 12 is strong for consumer products; much longer means growth eats cash for years.</p></div>
+        <div class="note"><h3>MRR and ARR</h3><p>Monthly recurring revenue is this month's subscription revenue. Annual recurring revenue is MRR × 12. One-time fees are not included in either.</p></div>
+        <div class="note"><h3>Expansion and net revenue retention</h3><p>Expansion is existing customers spending more over time: upgrades, add-ons, more usage. When expansion outpaces churn, revenue grows even with no new customers.</p></div>
+        <div class="note"><h3>Annual plans and deferred revenue</h3><p>An annual plan collects a year of cash up front but counts as revenue one month at a time. It improves cash flow and lowers the funding you need, without changing profit.</p></div>
+        <div class="note"><h3>Burn and runway</h3><p>Burn is how much cash the business loses each month. Runway is how many months the money in the bank lasts at that rate. Funding needed here is the deepest the cash ever goes.</p></div>
+        <div class="note"><h3>Market ceiling</h3><p>No product reaches everyone. The ceiling is the largest share of potential customers you could realistically hold. Sign-ups slow and get more expensive as you approach it.</p></div>
+        <div class="note"><h3>eCPM and ad revenue per user</h3><p>eCPM is what ad networks pay you per 1,000 ads shown. Monthly ad revenue per user = ad views ÷ 1,000 × eCPM, so 120 views at a $6 eCPM earns $0.72 per user per month.</p></div>
+        <div class="note"><h3>Freemium conversion</h3><p>The share of free users who pay. 2–5% is typical for consumer apps, so the free tier has to be cheap to run and keep bringing in the few who upgrade.</p></div>
+        <div class="note"><h3>Valuation multiple</h3><p>Subscription companies are often valued at a multiple of ARR. Faster growth and higher margins earn higher multiples. 3–8× is a common range for smaller companies.</p></div>
+      </div>
+    </section>
+
+    <section class="card notes">
+      <div class="section-head"><h2>How the model works</h2><p>Every input can be set to zero to switch that effect off.</p></div>
+      <div class="notes-grid">
+        <div class="note"><h3>Month by month</h3><p>The model steps through each month: new customers sign up, some existing customers cancel, everyone left pays, and the business pays its team and costs. Cash builds up (or runs down) from there.</p></div>
+        <div class="note"><h3>Customer growth</h3><p>After launch, sign-ups rise along an S-curve from the launch rate to the full-speed rate, then slow as active customers approach the market ceiling. Acquisition cost rises along the way.</p></div>
+        <div class="note"><h3>Churn</h3><p>Customers cancel at a steady rate of 1 ÷ lifetime each month, plus optional extra churn in their first three months. Annual-plan customers can only cancel at renewal.</p></div>
+        <div class="note"><h3>Expansion</h3><p>With expansion on, each remaining customer's spend grows by the yearly rate, compounding monthly. Their cost to serve grows with it, since more usage costs more to deliver.</p></div>
+        <div class="note"><h3>Free and paying users</h3><p>With a free tier, each month's sign-ups split into paying customers and free users. Free users earn ad revenue, cost a little to serve, and leave sooner. Acquisition cost applies to every sign-up.</p></div>
+        <div class="note"><h3>Team</h3><p>A pre-launch team grows to a core team over a few months, then adds one FTE of support and operations per so-many customers. Fractional FTEs stand in for part-time hires and contractors.</p></div>
+        <div class="note"><h3>Cash versus profit</h3><p>Profit counts revenue and costs when earned. Cash counts annual plans when paid, physical inventory when ordered, and one-time launch costs in month 1. Funding needed is the lowest point of cumulative cash.</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+</div>
+
+<script>
+// ===================== MODEL START =====================
+const S = x => { x = Math.max(0, Math.min(1, x)); const k = 8, L = v => 1 / (1 + Math.exp(-k * (v - 0.5))); return (L(x) - L(0)) / (L(1) - L(0)); };
+
+function simulate(p) {
+  const M = p.mods || {};
+  const H = Math.round(p.horizon);
+  const lead = M.upfront && M.physical ? Math.max(0, Math.round(p.inventoryLead || 0)) : 0;
+  const N = H + lead;
+  const c = 1 / Math.max(1, p.lifetime);
+  const e = Math.min(1, c + (p.extraEarly || 0) / 100);
+  const cF = 1 / Math.max(1, p.freeLifetime || 1);
+  const eF = Math.min(1, cF + (p.extraEarly || 0) / 100);
+  const payShare = M.ads ? Math.min(1, Math.max(0, p.payShare / 100)) : 1;
+  const adArpu = M.ads ? p.adViews * p.cpm / 1000 : 0;
+  const freeServe = M.ads ? (p.freeServe || 0) : 0;
+  const card = (p.cardFee || 0) / 100;
+  const platShare = M.platform ? p.inAppShare / 100 : 0;
+  const subFee = platShare * (M.platform ? p.appFee / 100 : 0) + (1 - platShare) * card;
+  const annShare = M.annual ? p.annualShare / 100 : 0;
+  const annDisc = M.annual ? p.annualDiscount / 100 : 0;
+  const expM = M.expansion ? Math.pow(1 + p.expansion / 100, 1 / 12) : 1;
+  const upPrice = M.upfront ? p.upfrontPrice : 0;
+  const upCost = M.upfront ? p.upfrontCost : 0;
+  const ship = M.upfront && M.physical ? p.shipping : 0;
+  const replRate = M.upfront && M.physical ? p.replacement / 100 / 12 : 0;
+  const ceiling = p.tam * 1000 * p.maxShare / 100;
+  const g = p.growthScale ?? 1;
+  const launch = p.launch;
+  const cohorts = [], freeCohorts = [], rows = [];
+  for (let t = 1; t <= N; t++) {
+    let retained = 0, churned = 0, freeRet = 0, freeChurn = 0;
+    for (const k of cohorts) {
+      k.age++;
+      const s = k.age <= 3 ? 1 - e : 1 - c;
+      const mPrev = k.m; k.m *= s; churned += mPrev - k.m;
+      k.aS *= s;
+      k.renew = k.age % 12 === 0;
+      if (k.renew) { const aPrev = k.a; k.a *= k.aS; k.aS = 1; churned += aPrev - k.a; }
+      k.u *= expM;
+      retained += k.m + k.a;
+    }
+    for (const k of freeCohorts) {
+      k.age++;
+      const prev = k.n; k.n *= k.age <= 3 ? 1 - eF : 1 - cF;
+      freeChurn += prev - k.n; freeRet += k.n;
+    }
+    const pen = ceiling > 0 ? Math.min(1, (retained + freeRet) / ceiling) : 1;
+    const newU = t <= launch ? 0 : Math.max(0, (p.startNew + (p.peakNew - p.startNew) * S((t - launch - 1) / Math.max(1, p.ramp))) * (1 - pen) * g);
+    const paidNew = newU * payShare, freeNew = newU - paidNew;
+    if (paidNew > 0) cohorts.push({ m: paidNew * (1 - annShare), a: paidNew * annShare, aS: 1, u: 1, age: 0, renew: true });
+    if (freeNew > 0) freeCohorts.push({ n: freeNew, age: 0 });
+    const yrs = (t - 1) / 12;
+    const costIdx = Math.pow(1 + (p.costGrowth || 0) / 100, yrs);
+    const price = p.price * Math.pow(1 + (p.priceGrowth || 0) / 100, yrs);
+    let active = 0, units = 0, subRev = 0, subCash = 0;
+    for (const k of cohorts) {
+      active += k.m + k.a;
+      units += (k.m + k.a) * k.u;
+      const mRev = k.m * k.u * price, aRev = k.a * k.u * price * (1 - annDisc);
+      subRev += mRev + aRev;
+      subCash += mRev + (k.renew ? aRev * 12 : 0);
+    }
+    const free = freeRet + freeNew;
+    const adRev = free * adArpu;
+    const fte = t <= launch ? p.preFTE : p.preFTE + (p.coreFTE - p.preFTE) * S((t - launch) / Math.max(1, p.hireRamp)) + (p.custPerFTE > 0 ? (active + free) / p.custPerFTE : 0);
+    const cacEff = p.cac * (1 + (p.cacRise || 0) / 100 * pen);
+    const upfrontRev = paidNew * upPrice;
+    const revenue = upfrontRev + subRev + adRev;
+    const fees = upfrontRev * card + subRev * subFee;
+    const feesCash = upfrontRev * card + subCash * subFee;
+    const delivery = paidNew * upCost;
+    const shipping = paidNew * ship;
+    const acquisition = newU * cacEff;
+    const serve = units * p.costToServe + free * freeServe;
+    const replacement = active * (upCost + ship) * replRate;
+    const payroll = fte * p.costFTE * costIdx / 12;
+    const overhead = p.overhead * costIdx + (t === 1 ? (p.launchCost || 0) : 0);
+    const costs = fees + delivery + shipping + acquisition + serve + replacement + payroll + overhead;
+    const net = revenue - costs;
+    rows.push({ m: t, newU, paidNew, active, free, churned, freeChurn, units, fte, pen, upfrontRev, subRev, subCash, adRev, revenue, fees, feesCash, delivery, shipping, acquisition, serve, replacement, payroll, overhead, costs, net });
+  }
+  // Cash: annual plans are collected up front; physical goods are paid for `lead` months before they ship.
+  let cum = 0;
+  for (let i = 0; i < H; i++) {
+    const r = rows[i];
+    const inv = lead ? r.delivery - (rows[i + lead] ? rows[i + lead].delivery : 0) : 0;
+    r.cashFlow = r.net + (r.subCash - r.subRev) - (r.feesCash - r.fees) + inv;
+    cum += r.cashFlow; r.cum = cum;
+  }
+  rows.length = H;
+
+  let minCum = 0, minMonth = 0, lastNeg = null, payback = null, wentNeg = false;
+  for (const r of rows) {
+    if (r.cum < minCum) { minCum = r.cum; minMonth = r.m; }
+    if (r.m > launch && r.net < 0) lastNeg = r.m;
+    if (r.cum < 0) wentNeg = true;
+    if (payback === null && wentNeg && r.cum >= 0) payback = r.m;
+  }
+  const end = rows[rows.length - 1];
+  const breakeven = lastNeg === null ? launch + 1 : (lastNeg < H ? lastNeg + 1 : null);
+  return { rows, launch, minCum, minMonth, breakeven, payback, end, funding: Math.max(0, -minCum), ceiling };
+}
+
+function unitEconomics(p) {
+  const M = p.mods || {};
+  const c = 1 / Math.max(1, p.lifetime);
+  const e = Math.min(1, c + (p.extraEarly || 0) / 100);
+  const cF = 1 / Math.max(1, p.freeLifetime || 1);
+  const eF = Math.min(1, cF + (p.extraEarly || 0) / 100);
+  const payShare = M.ads ? Math.min(1, Math.max(0, p.payShare / 100)) : 1;
+  const adArpu = M.ads ? p.adViews * p.cpm / 1000 : 0;
+  const freeServe = M.ads ? (p.freeServe || 0) : 0;
+  const freeMargin = adArpu - freeServe;
+  const card = (p.cardFee || 0) / 100;
+  const platShare = M.platform ? p.inAppShare / 100 : 0;
+  const subFee = platShare * (M.platform ? p.appFee / 100 : 0) + (1 - platShare) * card;
+  const annShare = M.annual ? p.annualShare / 100 : 0, annDisc = M.annual ? p.annualDiscount / 100 : 0;
+  const list = p.price;
+  const discount = list * annShare * annDisc;
+  const billed = list - discount;
+  const feeAmt = billed * subFee;
+  const serve = p.costToServe;
+  const physical = M.upfront && M.physical;
+  const repl = physical ? (p.upfrontCost + p.shipping) * p.replacement / 100 / 12 : 0;
+  const unitMargin = billed - feeAmt - serve;
+  const margin = unitMargin - repl;
+  const grossPct = billed > 0 ? unitMargin / billed : 0;
+  const upPrice = M.upfront ? p.upfrontPrice : 0;
+  const upFee = upPrice * card;
+  const upCost = M.upfront ? p.upfrontCost : 0;
+  const ship = physical ? p.shipping : 0;
+  const upfrontGross = upPrice - upFee - upCost - ship;
+  const expM = M.expansion ? Math.pow(1 + p.expansion / 100, 1 / 12) : 1;
+  // Per sign-up: a paying share and (with ads) a free share. Payback follows one user who stays.
+  let Sv = 1, SvF = 1, life = 0, lifeF = 0, lifeMargin = 0, lifeMarginF = 0;
+  let cumOne = payShare * upfrontGross, payback = cumOne >= p.cac ? 0 : null;
+  for (let a = 0; a < 1200; a++) {
+    if (a > 0) { Sv *= (a <= 3 ? 1 - e : 1 - c); SvF *= (a <= 3 ? 1 - eF : 1 - cF); }
+    if (Sv < 1e-7 && SvF < 1e-7) break;
+    const mm = unitMargin * Math.pow(expM, a) - repl;
+    life += Sv; lifeMargin += Sv * mm;
+    lifeF += SvF; lifeMarginF += SvF * freeMargin;
+    cumOne += payShare * mm + (1 - payShare) * freeMargin;
+    if (payback === null && cumOne >= p.cac) payback = a + 1;
+  }
+  const paidLtv = upfrontGross + lifeMargin;
+  const ltv = payShare * paidLtv + (1 - payShare) * lifeMarginF;
+  const wPaid = M.ads ? (payShare * life) / Math.max(1e-9, payShare * life + (1 - payShare) * lifeF) : 1;
+  const activeMargin = wPaid * margin + (1 - wPaid) * freeMargin;
+  const staff = p.custPerFTE > 0 ? p.costFTE / 12 / p.custPerFTE : 0;
+  const fixed = p.coreFTE * p.costFTE / 12 + p.overhead;
+  const beCust = activeMargin - staff > 0 ? fixed / (activeMargin - staff) : Infinity;
+  return { list, discount, billed, feeAmt, subFee, serve, repl, margin, grossPct, upPrice, upFee, upCost, ship, upfrontGross, life, lifeF, payShare, adArpu, freeServe, freeMargin, activeMargin, paidLtv, ltv, ltvCac: p.cac > 0 ? ltv / p.cac : Infinity, payback, beCust, card };
+}
+// ===================== MODEL END =====================
+
+const MODS = [
+  { id: 'upfront', label: 'One-time purchase at signup', help: 'Customers pay something up front: a device, a starter kit, or a setup fee.' },
+  { id: 'physical', label: 'Physical product', help: 'Adds shipping, inventory bought ahead of sales, and replacement devices. Needs a one-time purchase.' },
+  { id: 'platform', label: 'Sold through an app store', help: 'Apple, Google or a marketplace takes a cut of the subscriptions billed through them.' },
+  { id: 'annual', label: 'Annual plans', help: 'Some customers pay a year in advance, usually at a discount.' },
+  { id: 'expansion', label: 'Expansion revenue', help: 'Existing customers spend more over time: upgrades, add-ons, more usage.' },
+  { id: 'ads', label: 'Free tier with ads', help: 'Most people use a free version paid for by ads; some pay to upgrade.' },
+];
+
+const GROUPS = [
+  { id: 'pricing', title: 'Pricing', sub: 'per paying customer' },
+  { id: 'ads', title: 'Free tier and ads', sub: 'per free user', mod: 'ads' },
+  { id: 'upfront', title: 'One-time purchase', sub: 'per new customer', mod: 'upfront' },
+  { id: 'fees', title: 'Fees and cost to serve', sub: '' },
+  { id: 'retention', title: 'Retention', sub: '' },
+  { id: 'growth', title: 'Growth', sub: 'new customers' },
+  { id: 'market', title: 'Market', sub: '' },
+  { id: 'team', title: 'Team and costs', sub: '' },
+  { id: 'cash', title: 'Cash', sub: '' },
+  { id: 'horizon', title: 'Time frame', sub: '' },
+];
+const FIELDS = [
+  { g: 'pricing', id: 'price', label: 'Monthly price', pre: '$', suf: '/mo', min: 1, max: 1000, step: 1, log: true, def: 15, help: 'What a customer pays each month, before any annual-plan discount. For usage-based products, use the average monthly bill.' },
+  { g: 'pricing', id: 'annualShare', mod: 'annual', label: 'On annual plans', suf: '%', min: 0, max: 100, step: 5, def: 40, help: 'Share of new customers who prepay for a year. They can only cancel at renewal.' },
+  { g: 'pricing', id: 'annualDiscount', mod: 'annual', label: 'Annual discount', suf: '%', min: 0, max: 50, step: 1, def: 15, help: 'Discount offered for paying a year up front. 15–20% (“two months free”) is common.' },
+  { g: 'pricing', id: 'expansion', mod: 'expansion', label: 'Expansion', suf: '%/yr', min: 0, max: 100, step: 1, def: 10, help: 'How much a typical remaining customer’s spending grows each year from upgrades, add-ons or more usage.' },
+  { g: 'pricing', id: 'priceGrowth', label: 'Price increase', suf: '%/yr', min: 0, max: 15, step: 0.5, def: 0, help: 'Yearly list-price increase applied to every customer.' },
+
+  { g: 'ads', id: 'payShare', mod: 'ads', label: 'Share who pay', suf: '%', min: 0, max: 100, step: 0.5, def: 3, help: 'Share of new sign-ups who pay for the subscription, usually to remove ads or get extra features. The rest use the free version. 2–5% is typical; set 0 for an ads-only app.' },
+  { g: 'ads', id: 'freeLifetime', mod: 'ads', label: 'Free user lifetime', suf: 'mo', min: 1, max: 60, step: 1, def: 6, help: 'How long a typical free user keeps using the app. Free users drift away faster than paying ones.' },
+  { g: 'ads', id: 'adViews', mod: 'ads', label: 'Ad views per user', suf: '/mo', min: 0, max: 2000, step: 10, def: 120, help: 'Ads a typical free user sees each month. Four a day is about 120 a month.' },
+  { g: 'ads', id: 'cpm', mod: 'ads', label: 'eCPM', pre: '$', min: 0, max: 50, step: 0.5, def: 6, help: 'What you earn per 1,000 ads shown, after the ad network’s cut. Roughly $1–$10 for banners and full-screen ads, $10–$30 for rewarded video in the US; lower in most other countries.' },
+  { g: 'ads', id: 'freeServe', mod: 'ads', label: 'Cost to serve a free user', pre: '$', suf: '/mo', min: 0, max: 5, step: 0.01, def: 0.05, help: 'Hosting and data costs for one free user per month. Must stay well below their ad revenue.' },
+
+  { g: 'upfront', id: 'upfrontPrice', mod: 'upfront', label: 'Upfront price', pre: '$', min: 0, max: 2000, step: 5, def: 120, help: 'What a new customer pays once: a device, a starter kit, or a setup fee.' },
+  { g: 'upfront', id: 'upfrontCost', mod: 'upfront', label: 'Cost to deliver', pre: '$', min: 0, max: 2000, step: 5, def: 100, help: 'Your cost to provide it: hardware cost (COGS), or staff time for onboarding and setup.' },
+  { g: 'upfront', id: 'shipping', mod: 'physical', label: 'Shipping', pre: '$', min: 0, max: 200, step: 1, def: 20, help: 'Packaging and shipping per order.' },
+
+  { g: 'fees', id: 'cardFee', label: 'Payment fee', suf: '%', min: 0, max: 6, step: 0.1, def: 3, help: 'Card processing (Stripe and similar) on everything you bill directly.' },
+  { g: 'fees', id: 'appFee', mod: 'platform', label: 'App store fee', suf: '%', min: 0, max: 30, step: 1, def: 30, help: 'Apple and Google take 30%, or 15% for small developers and for subscriptions after their first year.' },
+  { g: 'fees', id: 'inAppShare', mod: 'platform', label: 'Billed in-app', suf: '%', min: 0, max: 100, step: 5, def: 100, help: 'Share of subscriptions billed through the app store. The rest are billed on your website at the payment fee.' },
+  { g: 'fees', id: 'costToServe', label: p => p.mods.ads ? 'Cost to serve, paying' : 'Cost to serve', pre: '$', suf: '/mo', min: 0, max: 200, step: 0.5, def: 2, help: 'Direct monthly cost of each customer: hosting, AI or API usage, SMS, support tools. AI-heavy products can spend half their price here.' },
+  { g: 'fees', id: 'replacement', mod: 'physical', label: 'Replaced per year', suf: '%', min: 0, max: 50, step: 1, def: 5, help: 'Share of customers who get a free replacement device each year (warranty, loss, damage).' },
+
+  { g: 'retention', id: 'lifetime', label: p => p.mods.ads ? 'Paying user lifetime' : 'Average lifetime', suf: 'mo', min: 2, max: 120, step: 1, def: 24, help: 'How long a typical customer keeps paying. Monthly churn is 1 ÷ lifetime, so 24 months means about 4% cancel each month.' },
+  { g: 'retention', id: 'extraEarly', label: 'Extra early churn', suf: '%/mo', min: 0, max: 30, step: 0.5, def: 0, help: 'Additional cancellations in a customer’s first three months, when people who were never a good fit leave.' },
+
+  { g: 'growth', id: 'launch', label: 'Pre-launch', suf: 'mo', min: 0, max: 36, step: 1, def: 2, help: 'Months of building before the first paying customer.' },
+  { g: 'growth', id: 'startNew', label: 'At launch', suf: '/mo', min: 1, max: 50000, step: 1, log: true, def: 500, help: 'New customers per month right after launch. With a free tier, this counts every sign-up, free or paying.' },
+  { g: 'growth', id: 'peakNew', label: 'At full speed', suf: '/mo', min: 1, max: 100000, step: 1, log: true, def: 2000, help: 'New customers (or sign-ups, with a free tier) per month once growth levels off.' },
+  { g: 'growth', id: 'ramp', label: 'Months to full speed', suf: 'mo', min: 1, max: 72, step: 1, def: 30, help: 'How long sign-ups take to climb from the launch rate to full speed.' },
+  { g: 'growth', id: 'cac', label: 'Acquisition cost', pre: '$', min: 1, max: 50000, step: 1, log: true, def: 20, help: 'Marketing and sales spend per new customer (CAC). Consumer apps often spend $10–$100; products with longer sales or installs can spend much more. With a free tier, it is the cost per sign-up or install.' },
+
+  { g: 'market', id: 'tam', label: 'Potential customers', suf: 'k', min: 1, max: 100000, step: 1, log: true, def: 15000, help: 'How many people or households could plausibly buy this, in thousands. 15,000k = 15 million.' },
+  { g: 'market', id: 'maxShare', label: 'Max market share', suf: '%', min: 0.1, max: 25, step: 0.1, def: 2, help: 'The largest share of potential customers you could realistically hold at once. Sign-ups slow as you approach it.' },
+  { g: 'market', id: 'cacRise', label: 'CAC rise at ceiling', suf: '%', min: 0, max: 300, step: 10, def: 100, help: 'Early adopters are cheap to reach; later customers cost more. 100% means CAC doubles as you near the ceiling.' },
+
+  { g: 'team', id: 'preFTE', label: 'Pre-launch team', suf: 'FTE', min: 0, max: 20, step: 0.5, def: 0.5, help: 'People working before launch. FTE means full-time equivalent: two half-time people = 1 FTE.' },
+  { g: 'team', id: 'coreFTE', label: 'Core team', suf: 'FTE', min: 0, max: 50, step: 0.5, def: 2, help: 'Team size once post-launch hiring is done, before hires driven by customer growth.' },
+  { g: 'team', id: 'hireRamp', label: 'Months to hire', suf: 'mo', min: 1, max: 24, step: 1, def: 6, help: 'How long it takes to grow from the pre-launch team to the core team.' },
+  { g: 'team', id: 'custPerFTE', label: 'Users per hire', min: 0, max: 100000, step: 10, def: 24000, help: 'Adds one FTE of support and operations for every this-many active users (paying and free). Products that need hands-on help need far fewer customers per hire. 0 turns it off.' },
+  { g: 'team', id: 'costFTE', label: 'Cost per FTE', pre: '$', suf: '/yr', min: 50000, max: 500000, step: 5000, def: 250000, help: 'Fully loaded cost per person: salary plus benefits, payroll taxes and equipment, usually 1.2–1.4× salary.' },
+  { g: 'team', id: 'overhead', label: 'Other costs', pre: '$', suf: '/mo', min: 0, max: 100000, step: 500, def: 5000, help: 'Rent, software, legal, accounting, insurance and other fixed monthly costs.' },
+  { g: 'team', id: 'costGrowth', label: 'Cost growth', suf: '%/yr', min: 0, max: 10, step: 0.5, def: 3, help: 'Yearly growth in salaries and other costs (raises, inflation).' },
+
+  { g: 'cash', id: 'funding', label: 'Funding raised', pre: '$', min: 10000, max: 50000000, step: 1000, log: true, def: 500000, help: 'Money raised or available to spend. Shown as a red line on the cash chart; cash below it means you run out.' },
+  { g: 'cash', id: 'inventoryLead', mod: 'physical', label: 'Inventory lead', suf: 'mo', min: 0, max: 6, step: 1, def: 2, help: 'Hardware is paid for this many months before it ships, which ties up cash.' },
+  { g: 'cash', id: 'launchCost', label: 'Launch costs', pre: '$', min: 0, max: 2000000, step: 10000, def: 0, help: 'One-time costs in month 1: tooling, certification, an agency build, legal setup.' },
+
+  { g: 'horizon', id: 'horizon', label: 'Months to model', suf: 'mo', min: 24, max: 120, step: 12, def: 60, help: 'How far ahead to project. Five years is typical.' },
+  { g: 'horizon', id: 'arrMult', label: 'ARR multiple', suf: '×', min: 1, max: 15, step: 0.5, def: 4, help: 'Valuation as a multiple of annual recurring revenue. 3–8× is a common range for smaller subscription companies; ad revenue usually earns less.' },
+];
+
+const TEMPLATES = {
+  hardware: {
+    name: 'Hardware + subscription',
+    desc: 'A device or kit bought once, plus a monthly subscription for the app or service. Hardware ties up cash and earns little margin, so the subscription has to carry the business.',
+    mods: { upfront: true, physical: true, platform: true, annual: false, expansion: false, ads: false },
+    v: {},
+  },
+  consumer: {
+    name: 'Subscription app',
+    desc: 'An app individuals pay for monthly or yearly. Cheap to serve but churn is high, so the business lives or dies on acquisition cost and retention.',
+    mods: { upfront: false, physical: false, platform: true, annual: true, expansion: false, ads: false },
+    v: { price: 10, cac: 30, appFee: 15, inAppShare: 80, costToServe: 0.5, lifetime: 12, extraEarly: 8, annualShare: 35, annualDiscount: 30, launch: 4, startNew: 300, peakNew: 6000, ramp: 24, tam: 40000, maxShare: 1, preFTE: 1, coreFTE: 3, custPerFTE: 40000, costFTE: 200000, overhead: 5000, funding: 750000, arrMult: 3 },
+  },
+  ads: {
+    name: 'Ad-supported app',
+    desc: 'A free app paid for by advertising, with an optional paid upgrade to remove ads. Each free user earns pennies a month, so it only works at large scale with very cheap acquisition.',
+    mods: { upfront: false, physical: false, platform: true, annual: false, expansion: false, ads: true },
+    v: { price: 5, appFee: 15, inAppShare: 90, costToServe: 0.2, lifetime: 12, extraEarly: 10, payShare: 3, freeLifetime: 6, adViews: 120, cpm: 6, freeServe: 0.05, cac: 2, launch: 4, startNew: 5000, peakNew: 80000, ramp: 24, tam: 100000, maxShare: 2, cacRise: 150, preFTE: 1, coreFTE: 3, custPerFTE: 500000, costFTE: 200000, overhead: 5000, funding: 1000000, arrMult: 2 },
+  },
+  usage: {
+    name: 'Usage-based or AI product',
+    desc: 'Customers pay based on how much they use, often an AI or API product. Revenue grows with usage, but so does the cost of compute, so gross margin is the number to watch.',
+    mods: { upfront: false, physical: false, platform: false, annual: false, expansion: true, ads: false },
+    v: { price: 60, cac: 120, costToServe: 22, lifetime: 16, extraEarly: 5, expansion: 20, launch: 3, startNew: 100, peakNew: 1500, ramp: 24, tam: 3000, maxShare: 2, preFTE: 1, coreFTE: 3, custPerFTE: 4000, overhead: 8000, funding: 1000000, arrMult: 5 },
+  },
+};
+
+const BASE = Object.fromEntries(FIELDS.map(f => [f.id, f.def]));
+function templateDefaults(type) {
+  const key = TEMPLATES[type] ? type : 'hardware', t = TEMPLATES[key];
+  return { ...BASE, ...t.v, type: key, mods: { ...t.mods } };
+}
+// Accepts stored or shared input and returns a clean, complete set.
+function normalize(inp) {
+  inp = inp && typeof inp === 'object' ? inp : {};
+  const d = templateDefaults(inp.type);
+  const out = { ...d };
+  for (const f of FIELDS) { const v = Number(inp[f.id]); if (inp[f.id] !== undefined && inp[f.id] !== null && isFinite(v)) out[f.id] = v; }
+  const m = inp.mods && typeof inp.mods === 'object' ? inp.mods : {};
+  for (const k of MODS) if (typeof m[k.id] === 'boolean') out.mods[k.id] = m[k.id];
+  if (!out.mods.upfront) out.mods.physical = false;
+  return out;
+}
+
+const STORE_KEY = 'svm-inputs-v3';
+const LOCAL_SCEN_KEY = 'svm-scenarios-v1';
+let P = templateDefaults('hardware');
+let notes = '';
+let sensMetric = 'fund';
+let currentId = '';
+let explain = true;
+try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (s && s.p) { P = normalize(s.p); currentId = s.cur || ''; notes = typeof s.notes === 'string' ? s.notes : ''; } } catch (_) {}
+try { explain = localStorage.getItem('svm-explain') !== '0'; } catch (_) {}
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify({ p: P, cur: currentId, notes })); } catch (_) {} };
+
+// ---------- formatting ----------
+const MINUS = '−';
+function money(v, digits) {
+  if (!isFinite(v)) return '—';
+  const s = v < 0 ? MINUS : '', a = Math.abs(v);
+  if (a >= 1e6) return s + '$' + (a / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2).replace(/\.0+$/, '') + 'M';
+  if (a >= 1e3) return s + '$' + (a / 1e3).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'k';
+  return s + '$' + a.toFixed(digits ?? (a < 100 && a % 1 ? 2 : 0));
+}
+function num(v) {
+  if (!isFinite(v)) return '—';
+  const s = v < 0 ? MINUS : '', a = Math.abs(v);
+  if (a >= 1e6) return s + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.0+$/, '') + 'M';
+  if (a >= 1e4) return s + (a / 1e3).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'k';
+  if (a < 10 && a % 1) return s + a.toFixed(1);
+  return s + Math.round(a).toLocaleString('en-US');
+}
+const full = v => (v < 0 ? MINUS : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
+const monthLabel = m => `Month ${m} · Yr ${Math.ceil(m / 12)}`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const labelOf = f => typeof f.label === 'function' ? f.label(P) : f.label;
+
+// ---------- build rail ----------
+const toSlider = (f, v) => f.log ? Math.log10(Math.max(f.min, v)) : v;
+function fromSlider(f, x) {
+  if (!f.log) return x;
+  const v = Math.pow(10, x), step = Math.max(f.step, Math.pow(10, Math.floor(Math.log10(v)) - 1));
+  return Math.max(f.min, +(Math.round(v / step) * step).toPrecision(6));
+}
+const explainBox = document.getElementById('explain');
+function applyExplain() { document.documentElement.classList.toggle('no-xp', !explain); explainBox.checked = explain; }
+explainBox.addEventListener('change', () => { explain = explainBox.checked; try { localStorage.setItem('svm-explain', explain ? '1' : '0'); } catch (_) {} applyExplain(); });
+
+const scenSel = document.getElementById('scen');
+const scenName = document.getElementById('scen-name');
+const scenNotes = document.getElementById('scen-notes');
+const scenSave = document.getElementById('scen-save');
+const scenDel = document.getElementById('scen-del');
+const scenStatus = document.getElementById('scen-status');
+const scenConfirm = document.getElementById('scen-confirm');
+
+const ptypeSel = document.getElementById('ptype');
+ptypeSel.innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('');
+ptypeSel.addEventListener('change', () => {
+  P = templateDefaults(ptypeSel.value);
+  currentId = ''; scenName.value = '';
+  syncInputs(); changed(true);
+});
+
+const modsEl = document.getElementById('mods');
+for (const m of MODS) {
+  const row = document.createElement('label');
+  row.className = 'mod-row'; row.id = 'm-' + m.id;
+  row.innerHTML = `<input type="checkbox" id="mod-${m.id}"><span>${m.label}</span><span class="xp small">${m.help}</span>`;
+  modsEl.appendChild(row);
+  row.querySelector('input').addEventListener('change', ev => {
+    P.mods[m.id] = ev.target.checked;
+    if (m.id === 'physical' && P.mods.physical) P.mods.upfront = true;
+    if (m.id === 'upfront' && !P.mods.upfront) P.mods.physical = false;
+    syncInputs(); changed(true);
+  });
+}
+
+const groupsEl = document.getElementById('groups');
+for (const g of GROUPS) {
+  const sec = document.createElement('section');
+  sec.className = 'grp'; sec.id = 'g-' + g.id;
+  sec.innerHTML = `<h2>${g.title}${g.sub ? `<span>${g.sub}</span>` : ''}</h2>`;
+  for (const f of FIELDS.filter(f => f.g === g.id)) {
+    const w = document.createElement('div');
+    w.className = 'f'; w.id = 'f-' + f.id;
+    w.innerHTML = `
+      <label for="${f.id}"${f.help ? ` class="has-hint" title="${esc(f.help)}"` : ''}></label>
+      <input type="range" id="${f.id}-r" min="${toSlider(f, f.min)}" max="${toSlider(f, f.max)}" step="${f.log ? 0.001 : f.step}" tabindex="-1">
+      <div class="num">${f.pre ? `<span>${f.pre}</span>` : ''}<input type="number" id="${f.id}" step="any" min="0" inputmode="decimal">${f.suf ? `<span>${f.suf}</span>` : ''}</div>
+      ${f.help ? `<p class="xp small">${esc(f.help)}</p>` : ''}`;
+    sec.appendChild(w);
+    const n = w.querySelector('input[type=number]'), r = w.querySelector('input[type=range]');
+    n.addEventListener('input', () => { const v = parseFloat(n.value); if (isFinite(v) && v >= 0) { P[f.id] = v; r.value = toSlider(f, v); changed(); } });
+    r.addEventListener('input', () => { const v = fromSlider(f, parseFloat(r.value)); P[f.id] = v; n.value = v; changed(); });
+  }
+  groupsEl.appendChild(sec);
+}
+for (const [id, m] of [['sm-fund', 'fund'], ['sm-cash', 'cash']]) document.getElementById(id).addEventListener('click', () => { sensMetric = m; renderSens(); });
+
+function syncInputs() {
+  ptypeSel.value = P.type;
+  document.getElementById('ptype-desc').textContent = TEMPLATES[P.type].desc;
+  for (const m of MODS) document.getElementById('mod-' + m.id).checked = !!P.mods[m.id];
+  for (const f of FIELDS) {
+    const row = document.getElementById('f-' + f.id);
+    row.hidden = !!f.mod && !P.mods[f.mod];
+    const lab = labelOf(f);
+    row.querySelector('label').textContent = lab;
+    const r = document.getElementById(f.id + '-r'); r.setAttribute('aria-label', lab); r.value = toSlider(f, P[f.id]);
+    document.getElementById(f.id).value = P[f.id];
+  }
+  for (const g of GROUPS) {
+    const rows = FIELDS.filter(f => f.g === g.id);
+    document.getElementById('g-' + g.id).hidden = (g.mod && !P.mods[g.mod]) || rows.every(f => f.mod && !P.mods[f.mod]);
+  }
+  scenNotes.value = notes;
+}
+
+// ---------- saved scenarios ----------
+// Shared artifact database when available; this browser's storage otherwise.
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+let scenarios = [];
+let scenLoaded = false;
+let store = null;
+let canWrite = true;
+let storeNote = 'loading saved scenarios…';
+let flashMsg = '', flashTimer = 0;
+
+const currentScenario = () => scenarios.find(s => s.id === currentId);
+const baseline = () => { const s = currentScenario(); return s ? normalize(s.inputs) : templateDefaults(P.type); };
+const pickInputs = () => ({ type: P.type, mods: { ...P.mods }, ...Object.fromEntries(FIELDS.map(f => [f.id, P[f.id]])) });
+
+function renderScenarioUI() {
+  if (scenLoaded && currentId && !currentScenario()) currentId = '';
+  const cur = currentScenario();
+  const opts = `<option value="">${esc(TEMPLATES[P.type].name)} defaults</option>` + scenarios.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') + (currentId && !cur ? `<option value="${esc(currentId)}">Loading…</option>` : '');
+  if (scenSel.innerHTML !== opts) scenSel.innerHTML = opts;
+  scenSel.value = currentId;
+  const b = baseline();
+  let n = 0;
+  for (const f of FIELDS) {
+    const visible = !f.mod || P.mods[f.mod];
+    const mod = visible && b[f.id] !== P[f.id];
+    if (mod) n++;
+    document.getElementById('f-' + f.id).classList.toggle('mod', mod);
+  }
+  for (const m of MODS) { const mod = !!b.mods[m.id] !== !!P.mods[m.id]; if (mod) n++; document.getElementById('m-' + m.id).classList.toggle('mod', mod); }
+  if (b.type !== P.type) n++;
+  if (cur && (cur.notes || '') !== notes) n++;
+  const typed = scenName.value.trim();
+  const match = typed && scenarios.find(s => s.name.toLowerCase() === typed.toLowerCase());
+  scenSave.textContent = match ? 'Update' : 'Save';
+  scenSave.disabled = !store || !canWrite;
+  scenDel.hidden = !cur || !canWrite || !store;
+  const state = n ? `${n} change${n > 1 ? 's' : ''} from ${cur ? 'saved' : 'defaults'}` : (cur ? 'Saved' : 'Defaults');
+  scenStatus.textContent = flashMsg || `${state} · ${storeNote}`;
+}
+function flash(msg) {
+  flashMsg = msg; renderScenarioUI();
+  clearTimeout(flashTimer); flashTimer = setTimeout(() => { flashMsg = ''; renderScenarioUI(); }, 3500);
+}
+
+scenSel.addEventListener('change', () => {
+  currentId = scenSel.value;
+  const s = currentScenario();
+  P = s ? normalize(s.inputs) : templateDefaults(P.type);
+  if (s) notes = s.notes || '';
+  scenName.value = s ? s.name : '';
+  scenConfirm.hidden = true;
+  syncInputs(); changed(true);
+});
+scenName.addEventListener('input', renderScenarioUI);
+scenName.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); scenSave.click(); } });
+scenNotes.addEventListener('input', () => { notes = scenNotes.value; save(); renderScenarioUI(); });
+scenSave.addEventListener('click', async () => {
+  const name = scenName.value.trim();
+  if (!name) { scenName.focus(); flash('Name the scenario first.'); return; }
+  if (!store || !canWrite) return;
+  const existing = scenarios.find(s => s.name.toLowerCase() === name.toLowerCase());
+  scenSave.disabled = true;
+  try {
+    const id = await store.save(existing ? existing.id : null, { name, inputs: pickInputs(), notes, savedAt: new Date().toISOString() });
+    currentId = id; save();
+    flash(existing ? `Updated “${name}”` : `Saved “${name}”`);
+  } catch (e) {
+    if (e && e.code === 'invalid_argument') { canWrite = false; storeNote = 'view only'; flash('You can load scenarios here but not save them.'); }
+    else flash(e && e.code === 'quota_exceeded' ? 'Storage is full. Delete a scenario, then save again.' : 'Couldn’t save. Try again in a moment.');
+  }
+});
+scenDel.addEventListener('click', () => {
+  const s = currentScenario(); if (!s) return;
+  document.getElementById('scen-confirm-text').textContent = `Delete “${s.name}” for everyone?`;
+  scenConfirm.hidden = false;
+});
+document.getElementById('scen-del-no').addEventListener('click', () => { scenConfirm.hidden = true; });
+document.getElementById('scen-del-yes').addEventListener('click', async () => {
+  const s = currentScenario(); scenConfirm.hidden = true; if (!s) return;
+  try { await store.remove(s.id); currentId = ''; scenName.value = ''; save(); flash(`Deleted “${s.name}”`); }
+  catch (_) { flash('Couldn’t delete. Try again in a moment.'); }
+});
+
+function localStore() {
+  let memory = null; // used when browser storage is blocked
+  const read = () => { if (memory) return memory.slice(); try { const v = JSON.parse(localStorage.getItem(LOCAL_SCEN_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { memory = []; return []; } };
+  const write = list => {
+    if (!memory) { try { localStorage.setItem(LOCAL_SCEN_KEY, JSON.stringify(list)); } catch (_) { memory = []; } }
+    if (memory) { memory = list.slice(); storeNote = 'kept for this visit only'; }
+    scenarios = list.slice().sort(byName); renderScenarioUI();
+  };
+  scenarios = read().filter(s => s && s.id && s.name).sort(byName); scenLoaded = true;
+  return {
+    async save(id, body) { const list = read(); id = id || 's' + Date.now().toString(36); const i = list.findIndex(s => s.id === id); const doc = { id, ...body }; if (i >= 0) list[i] = doc; else list.push(doc); write(list); return id; },
+    async remove(id) { write(read().filter(s => s.id !== id)); },
+  };
+}
+
+async function initScenarios() {
+  let db = null, user = null;
+  if (window.claude && typeof window.claude.use === 'function') {
+    try { [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (_) {}
+  }
+  if (!db) { store = localStore(); storeNote = 'saved in this browser'; renderScenarioUI(); return; }
+  if (user && typeof user.can === 'function') { try { if ((await user.can('data.write')) === false) canWrite = false; } catch (_) {} }
+  const sharedNote = () => canWrite ? 'shared with everyone on this page' : 'view only';
+  const col = db.collection('scenarios');
+  store = {
+    async save(id, body) { const ref = id ? col.doc(id) : col.doc(); await ref.set(body); return ref.id; },
+    async remove(id) { await col.doc(id).delete(); },
+  };
+  const timer = setTimeout(() => { if (!scenLoaded) { storeNote = 'saved scenarios can’t be reached yet'; renderScenarioUI(); } }, 10000);
+  col.onSnapshot(snap => {
+    scenarios = snap.docs.filter(d => d.exists).map(d => { const b = d.data() || {}; return { id: d.id, name: String(b.name || 'Untitled'), inputs: b.inputs, notes: typeof b.notes === 'string' ? b.notes : '', savedAt: b.savedAt }; }).sort(byName);
+    if (!snap.metadata.fromCache) { scenLoaded = true; clearTimeout(timer); storeNote = sharedNote(); }
+    renderScenarioUI();
+  }, () => { clearTimeout(timer); scenLoaded = true; storeNote = 'saved scenarios are unavailable right now'; renderScenarioUI(); });
+  renderScenarioUI();
+}
+
+// ---------- charts ----------
+const charts = [];
+let hoverIdx = null, activeChart = null;
+let R = null, U = null;
+
+function niceTicks(min, max, count) {
+  if (min === max) { max = min + 1; }
+  const step0 = (max - min) / count, mag = Math.pow(10, Math.floor(Math.log10(step0))), n = step0 / mag;
+  const step = (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, out = [];
+  for (let v = lo; v <= hi + step / 2; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+function chart(id, getCfg) { const c = { host: document.getElementById(id), getCfg }; charts.push(c); return c; }
+
+function renderChart(c) {
+  const cfg = c.getCfg();
+  const W = Math.max(280, c.host.clientWidth), H = cfg.height || 210;
+  const endLabels = cfg.series.length > 1;
+  const labelW = endLabels ? Math.max(...cfg.series.map(se => se.name.length)) * 7.4 + 30 : 0;
+  const m = { l: 58, r: endLabels ? labelW : 16, t: 16, b: 26 };
+  const N = cfg.n;
+  const x = i => m.l + (N <= 1 ? 0 : i / (N - 1)) * (W - m.l - m.r);
+  let lo = 0, hi = 0;
+  for (const s of cfg.series) for (const v of s.values) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  for (const rl of cfg.refs || []) { lo = Math.min(lo, rl.v); hi = Math.max(hi, rl.v); }
+  if ((cfg.markers || []).some(mk => mk.below)) lo -= (hi - lo) * 0.1;
+  const ticks = niceTicks(lo, hi, 4), y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const fmt = cfg.fmt || num;
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${cfg.aria}">`;
+  // No gridlines: tick labels on the left, one baseline at zero.
+  for (const t of ticks) s += `<text x="${m.l - 10}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`;
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(Math.max(y0, Math.min(y1, 0)))}" y2="${y(Math.max(y0, Math.min(y1, 0)))}" style="stroke:var(--ink);stroke-width:1.5"/>`;
+  for (let mo = 12; mo <= N; mo += 12) s += `<text x="${x(mo - 1)}" y="${H - 6}" text-anchor="middle">${mo === 12 ? '12 mo' : mo}</text>`;
+  if (cfg.launch > 0 && cfg.launch < N) {
+    const lx = x(cfg.launch);
+    s += `<line x1="${lx}" x2="${lx}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--line);stroke-width:1"/><text x="${lx + 4}" y="${m.t + 8}">Launch</text>`;
+  }
+  for (const rl of cfg.refs || []) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(rl.v)}" y2="${y(rl.v)}" style="stroke:var(--ink-muted);stroke-width:1"/><text x="${W - m.r}" y="${y(rl.v) - 6}" text-anchor="end" class="lbl">${rl.label}</text>`;
+  }
+  for (const se of cfg.series) {
+    const pts = se.values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+    s += `<polyline points="${pts.join(' ')}" style="fill:none;stroke:${se.color};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/>`;
+  }
+  if (endLabels) {
+    const labs = cfg.series.map(se => ({ name: se.name, color: se.color, y: y(se.values[N - 1]) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 16) labs[i].y = labs[i - 1].y + 16;
+    const over = labs.length ? labs[labs.length - 1].y - (H - m.b) : 0;
+    if (over > 0) labs.forEach(l => { l.y -= over; });
+    const ex = x(N - 1);
+    for (const l of labs) s += `<line x1="${ex + 6}" x2="${ex + 16}" y1="${l.y}" y2="${l.y}" style="stroke:${l.color};stroke-width:2.5;stroke-linecap:round"/><text x="${ex + 21}" y="${l.y + 4}" class="end">${l.name}</text>`;
+  }
+  for (const mk of cfg.markers || []) {
+    const mx = x(mk.i), my = y(mk.v), right = mx > W - m.r - 190;
+    s += `<circle cx="${mx}" cy="${my}" r="5" style="fill:${mk.color};stroke:var(--surface);stroke-width:2"/>`;
+    s += `<text x="${mx + (right ? -10 : 10)}" y="${my + (mk.below ? 18 : -10)}" text-anchor="${right ? 'end' : 'start'}" class="lbl">${mk.label}</text>`;
+  }
+  s += `<g class="hov"></g><rect class="hit" x="${m.l}" y="0" width="${Math.max(0, W - m.l - m.r)}" height="${H}" style="fill:transparent"/></svg><div class="tip" hidden></div>`;
+  c.host.innerHTML = s;
+  c.geo = { x, y, W, H, m, cfg, N };
+  const hit = c.host.querySelector('.hit');
+  const move = ev => {
+    const rect = c.host.querySelector('svg').getBoundingClientRect();
+    const px = (ev.clientX - rect.left) * (W / rect.width);
+    hoverIdx = Math.max(0, Math.min(N - 1, Math.round((px - m.l) / (W - m.l - m.r) * (N - 1))));
+    activeChart = c; paintHover();
+  };
+  hit.addEventListener('pointermove', move);
+  hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', () => { hoverIdx = null; activeChart = null; paintHover(); });
+}
+
+function paintHover() {
+  for (const c of charts) {
+    if (!c.geo) continue;
+    const g = c.host.querySelector('.hov'), tip = c.host.querySelector('.tip');
+    const { x, y, m, H, W, cfg } = c.geo;
+    if (hoverIdx === null || hoverIdx >= c.geo.N) { g.innerHTML = ''; tip.hidden = true; continue; }
+    const hx = x(hoverIdx);
+    let s = `<line x1="${hx}" x2="${hx}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--line-field);stroke-width:1"/>`;
+    for (const se of cfg.series) s += `<circle cx="${hx}" cy="${y(se.values[hoverIdx])}" r="5" style="fill:${se.color};stroke:var(--surface);stroke-width:2"/>`;
+    g.innerHTML = s;
+    if (c !== activeChart) { tip.hidden = true; continue; }
+    const fmt = cfg.tipFmt || cfg.fmt || num;
+    tip.innerHTML = `<div class="t">${monthLabel(hoverIdx + 1)}</div>` + cfg.series.map(se => `<div class="r"><span><i style="background:${se.color}"></i>${se.name}</span><b>${fmt(se.values[hoverIdx])}</b></div>`).join('') + (cfg.extraTip ? cfg.extraTip(hoverIdx) : '');
+    tip.hidden = false;
+    const rect = c.host.querySelector('svg').getBoundingClientRect(), scale = rect.width / W;
+    const tw = tip.offsetWidth, left = hx * scale + 14 + tw > rect.width ? hx * scale - tw - 14 : hx * scale + 14;
+    tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '8px';
+  }
+}
+
+chart('ch-cash', () => {
+  const markers = [];
+  if (R.minMonth) markers.push({ i: R.minMonth - 1, v: R.minCum, color: 'var(--chart-1)', label: `Low point ${money(R.minCum)} · month ${R.minMonth}`, below: true });
+  if (R.payback) markers.push({ i: R.payback - 1, v: R.rows[R.payback - 1].cum, color: 'var(--chart-1)', label: `Paid back · month ${R.payback}` });
+  return {
+    n: R.rows.length, height: 250, fmt: money, launch: R.launch, aria: 'Cumulative cash by month',
+    series: [{ name: 'Cumulative cash', color: 'var(--chart-1)', values: R.rows.map(r => r.cum) }],
+    refs: P.funding > 0 ? [{ v: -P.funding, label: `Funding raised ${money(P.funding)}` }] : [],
+    markers,
+  };
+});
+chart('ch-pnl', () => ({
+  n: R.rows.length, height: 230, fmt: money, launch: R.launch, aria: 'Monthly revenue, costs and net profit',
+  series: [
+    { name: 'Net profit', color: 'var(--chart-1)', values: R.rows.map(r => r.net) },
+    { name: 'Revenue', color: 'var(--chart-2)', values: R.rows.map(r => r.revenue) },
+    { name: 'Costs', color: 'var(--chart-3)', values: R.rows.map(r => r.costs) },
+  ],
+  markers: R.breakeven && R.breakeven <= R.rows.length ? [{ i: R.breakeven - 1, v: R.rows[R.breakeven - 1].net, color: 'var(--chart-1)', label: `Profitable from month ${R.breakeven}` }] : [],
+  extraTip: i => P.mods.ads ? `<div class="r"><span>of which ads</span><b>${money(R.rows[i].adRev)}</b></div><div class="r"><span>of which subscriptions</span><b>${money(R.rows[i].subRev)}</b></div>` : '',
+}));
+chart('ch-subs', () => ({
+  n: R.rows.length, fmt: num, launch: R.launch, aria: P.mods.ads ? 'Active paying and free users by month' : 'Active customers by month',
+  series: P.mods.ads
+    ? [{ name: 'Paying', color: 'var(--chart-1)', values: R.rows.map(r => r.active) }, { name: 'Free', color: 'var(--chart-2)', values: R.rows.map(r => r.free) }]
+    : [{ name: 'Active customers', color: 'var(--chart-1)', values: R.rows.map(r => r.active) }],
+  extraTip: i => `<div class="r"><span>Share of market</span><b>${((R.rows[i].active + R.rows[i].free) / (P.tam * 1000) * 100).toFixed(2)}%</b></div><div class="r"><span>Left this month</span><b>${num(R.rows[i].churned + R.rows[i].freeChurn)}</b></div>`,
+}));
+chart('ch-new', () => ({
+  n: R.rows.length, fmt: num, launch: R.launch, aria: P.mods.ads ? 'New sign-ups per month' : 'New customers per month',
+  series: [{ name: P.mods.ads ? 'New sign-ups' : 'New customers', color: 'var(--chart-1)', values: R.rows.map(r => r.newU) }],
+  extraTip: i => (P.mods.ads ? `<div class="r"><span>Became paying</span><b>${num(R.rows[i].paidNew)}</b></div>` : '') + `<div class="r"><span>CAC this month</span><b>${money(R.rows[i].newU ? R.rows[i].acquisition / R.rows[i].newU : P.cac, 2)}</b></div>`,
+}));
+chart('ch-fte', () => ({
+  n: R.rows.length, fmt: v => (Math.round(v * 10) / 10).toString(), launch: R.launch, aria: 'Team size in full-time equivalents',
+  series: [{ name: 'Team', color: 'var(--chart-1)', values: R.rows.map(r => r.fte) }],
+  extraTip: i => `<div class="r"><span>Payroll this month</span><b>${money(R.rows[i].payroll)}</b></div>`,
+}));
+chart('ch-mix', () => ({
+  n: R.rows.length, fmt: v => Math.round(v) + '%', launch: R.launch, aria: 'Share of revenue going to each cost',
+  series: [
+    { name: 'Team + overhead', color: 'var(--chart-1)', values: R.rows.map(r => r.revenue ? Math.min(400, (r.payroll + r.overhead) / r.revenue * 100) : 0) },
+    { name: 'Acquisition', color: 'var(--chart-2)', values: R.rows.map(r => r.revenue ? Math.min(400, (r.delivery + r.shipping + r.acquisition) / r.revenue * 100) : 0) },
+    { name: 'Fees + serving', color: 'var(--chart-3)', values: R.rows.map(r => r.revenue ? Math.min(400, (r.fees + r.serve + r.replacement) / r.revenue * 100) : 0) },
+  ],
+  tipFmt: v => v.toFixed(0) + '% of revenue',
+}));
+
+// Chart titles state the takeaway as a sentence.
+function renderTitles() {
+  const H = R.rows.length, end = R.end, ads = !!P.mods.ads;
+  const set = (id, t) => { document.getElementById(id).textContent = t; };
+  set('t-cash', R.payback ? `Cash bottoms out at ${money(R.minCum)} in month ${R.minMonth}, then it’s all earned back by month ${R.payback}.`
+    : R.minMonth ? `Cash bottoms out at ${money(R.minCum)} and is still ${money(end.cum)} at month ${H}.` : 'Cash never drops below zero.');
+  set('t-pnl', R.breakeven ? `Revenue passes costs for good in month ${R.breakeven}.` : `Costs are still higher than revenue at month ${H}.`);
+  set('e-subs', ads ? 'Active users' : 'Active customers');
+  set('t-subs', ads ? `${num(end.active + end.free)} active users by month ${H}, ${num(end.active)} of them paying.` : `${num(end.active)} paying customers by month ${H}.`);
+  let pk = 0, pkM = 0; R.rows.forEach(r => { if (r.newU > pk) { pk = r.newU; pkM = r.m; } });
+  set('e-new', ads ? 'New sign-ups per month' : 'New customers per month');
+  set('t-new', pk ? `${ads ? 'Sign-ups' : 'New customers'} peak at about ${num(pk)} a month${pkM < H - 2 ? ` in month ${pkM}, then slow as the market fills up` : ''}.` : 'No sign-ups yet in this time frame.');
+  set('t-fte', `The team grows to ${end.fte.toFixed(1)} FTE by month ${H}.`);
+  const m0 = Math.min(H, Math.max(12, R.launch + 6)), r0 = R.rows[m0 - 1];
+  const share = r => r.revenue ? (r.payroll + r.overhead) / r.revenue * 100 : Infinity;
+  const pct = v => !isFinite(v) || v > 999 ? 'over 999%' : Math.round(v) + '%';
+  set('t-mix', `Team and overhead go from ${pct(share(r0))} of revenue in month ${m0} to ${pct(share(end))} by month ${H}.`);
+}
+
+// ---------- summary panels ----------
+const ICON = {
+  good: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L2.4 17.5a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+  crit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>',
+};
+
+function renderVerdict() {
+  const H = R.rows.length, end = R.end;
+  let k, chip, h, sub;
+  const fundTxt = P.funding > 0 ? (R.funding <= P.funding ? `Your ${money(P.funding)} raise covers it with ${money(P.funding - R.funding)} to spare.` : `That is ${money(R.funding - P.funding)} more than the ${money(P.funding)} raised.`) : '';
+  if (U.activeMargin <= 0) {
+    k = 'crit'; chip = 'Not viable';
+    h = P.mods.ads ? 'The average user loses money each month' : 'Every customer loses money each month';
+    sub = P.mods.ads ? `After serving costs, the average active user costs ${money(-U.activeMargin, 2)} a month more than they bring in. More users make this worse; raise ad revenue or the share who pay first.` : `After fees and the cost to serve them, each customer costs ${money(-U.margin, 2)} a month more than they pay. More customers make this worse; raise the price or lower the cost to serve first.`;
+  } else if (R.payback) {
+    const short = P.funding > 0 && R.funding > P.funding;
+    k = short ? 'warn' : 'good'; chip = short ? 'Viable, underfunded' : 'Viable';
+    h = `Needs ${money(R.funding)} to reach payback in month ${R.payback}`;
+    sub = `Cash bottoms out in month ${R.minMonth}. ${fundTxt} Profitable every month from month ${R.breakeven}.`;
+  } else if (end.net > 0) {
+    k = 'warn'; chip = 'Slow payback';
+    h = `Profitable by month ${R.breakeven}, but not paid back within ${H} months`;
+    sub = `Cash is still ${money(end.cum)} at month ${H}, against a low of ${money(R.minCum)}. ${fundTxt}`;
+  } else {
+    k = 'crit'; chip = 'Not viable yet';
+    h = `Still losing money at month ${H}`;
+    sub = `Monthly costs exceed revenue by ${money(-end.net)} at the end of the time frame. More customers, a higher price, or a smaller team would change this.`;
+  }
+  document.getElementById('verdict').innerHTML = `<span class="chip ${k}">${ICON[k]}${chip}</span><h2>${h}</h2><p>${sub}</p>`;
+}
+
+function renderKpis() {
+  const H = R.rows.length, end = R.end;
+  const ads = !!P.mods.ads;
+  const arr = (end.subRev + (ads ? end.adRev : 0)) * 12;
+  const fundCls = P.funding > 0 ? (R.funding <= P.funding ? 'good' : 'crit') : '';
+  const fundSub = P.funding > 0 ? (R.funding <= P.funding ? `Covered by ${money(P.funding)} raised` : `${money(R.funding - P.funding)} short of the ${money(P.funding)} raised`) : (R.minMonth ? `Lowest cash, month ${R.minMonth}` : 'Cash never goes negative');
+  const tiles = [
+    ['Funding needed', money(R.funding), fundSub, fundCls, 'The deepest your cash goes before revenue catches up. Raise at least this, plus a buffer for surprises.', 'lead'],
+    ['Cash payback', R.payback ? `Month ${R.payback}` : 'Not reached', R.payback ? `Year ${Math.ceil(R.payback / 12)}` : `Cash ${money(end.cum)} at month ${H}`, '', 'When everything the business has spent has been earned back.'],
+    ['Profitable every month from', R.breakeven ? `Month ${R.breakeven}` : 'Not reached', R.breakeven ? `Year ${Math.ceil(R.breakeven / 12)}` : `Within ${H} months`, '', 'From this month on, each month brings in more than it spends.'],
+    ads ? [`Users at month ${H}`, num(end.active + end.free), `${num(end.active)} paying · ${num(end.free)} free`, '', 'Active free and paying users at the end of the time frame.']
+        : [`Customers at month ${H}`, num(end.active), `${(end.active / (P.tam * 1000) * 100).toFixed(2)}% of potential customers`, '', 'Paying customers at the end of the time frame.'],
+    ads ? [`Revenue run-rate at month ${H}`, money(arr), `${money(arr * P.arrMult)} valuation at ${P.arrMult}×`, '', 'The last month’s subscription and ad revenue × 12. Ad revenue swings with the ad market, so investors usually value it at a lower multiple than subscriptions.']
+        : [`ARR at month ${H}`, money(arr), `${money(arr * P.arrMult)} valuation at ${P.arrMult}× ARR`, '', 'Annual recurring revenue: the last month’s subscription revenue × 12. Investors value subscription companies as a multiple of it.'],
+    ['Annual profit run-rate', money(end.net * 12), `${end.revenue ? Math.round(end.net / end.revenue * 100) : 0}% net margin at month ${H}`, '', 'The last month’s profit × 12: what a full year at that pace would earn.'],
+  ];
+  document.getElementById('kpis').innerHTML = tiles.map(([k, v, s, cls, x, lead]) => `<div class="kpi ${lead || ''}"><span class="k">${k}</span><span class="v">${v}</span><span class="s ${cls}">${s}</span><span class="xp">${x}</span></div>`).join('');
+}
+
+function renderLifecycle() {
+  const M = P.mods, ads = !!M.ads;
+  const line = (l, v, cls = '', vcls = '') => `<div class="line ${cls}"><span>${l}</span><b class="${vcls}">${v}</b></div>`;
+  const neg = v => v === 0 ? '$0' : MINUS + money(Math.abs(v), 2).replace(MINUS, '');
+  const pct = v => (Math.round(v * 1000) / 10) + '%';
+  const signup = [];
+  if (M.upfront) {
+    signup.push(line(ads ? 'Upfront price (paying users)' : 'Upfront price', money(U.upPrice, 2)));
+    if (U.upFee) signup.push(line('Payment fee', neg(U.upFee)));
+    signup.push(line('Cost to deliver', neg(U.upCost)));
+    if (U.ship) signup.push(line('Shipping', neg(U.ship)));
+  }
+  signup.push(line(ads ? 'Acquisition cost per sign-up' : 'Acquisition cost (CAC)', neg(P.cac)));
+  signup.push(line('Net at signup', money(U.payShare * U.upfrontGross - P.cac, 2), 'total'));
+  const monthly = [];
+  if (ads) {
+    monthly.push(`<span class="sublabel">Free user · ${pct(1 - U.payShare)} of sign-ups</span>`);
+    monthly.push(line(`Ads: ${num(P.adViews)} views at ${money(P.cpm, 2)} eCPM`, money(U.adArpu, 2)));
+    monthly.push(line('Cost to serve', neg(U.freeServe)));
+    monthly.push(line('Monthly margin', money(U.freeMargin, 2), 'total'));
+  }
+  if (!ads || U.payShare > 0) {
+    if (ads) monthly.push(`<span class="sublabel">Paying user · ${pct(U.payShare)} of sign-ups</span>`);
+    monthly.push(line('Price', money(U.list, 2)));
+    if (U.discount) monthly.push(line('Average annual-plan discount', neg(U.discount)));
+    monthly.push(line(`Store and payment fees (${(U.subFee * 100).toFixed(1)}%)`, neg(U.feeAmt)));
+    monthly.push(line('Cost to serve', neg(U.serve)));
+    if (U.repl) monthly.push(line('Replacements', neg(U.repl)));
+    monthly.push(line('Monthly margin', money(U.margin, 2), 'total'));
+    const gpCls = U.grossPct >= 0.7 ? 'good' : U.grossPct >= 0.5 ? 'warn' : 'crit';
+    monthly.push(line('Gross margin', `${Math.round(U.grossPct * 100)}% · ${U.grossPct >= 0.7 ? 'healthy' : U.grossPct >= 0.5 ? 'thin' : 'low'}`));
+  }
+  const lc = U.ltvCac, lcCls = lc >= 3 ? 'good' : lc >= 1 ? 'warn' : 'crit';
+  const small = v => money(v, Math.abs(v) < 100 ? 2 : 0);
+  const life = [];
+  if (ads) {
+    life.push(line('Free user: expected months', U.lifeF.toFixed(1)));
+    if (U.payShare > 0) life.push(line('Paying user: expected months', U.life.toFixed(1)));
+  } else life.push(line('Expected paid months', U.life.toFixed(1)));
+  if (M.expansion) life.push(line('Spend growth', `+${P.expansion}% a year`));
+  life.push(line(ads ? 'Value per sign-up (LTV)' : 'Lifetime value (LTV)', small(U.ltv)));
+  life.push(line('LTV : CAC', isFinite(lc) ? `${lc.toFixed(1)}× · ${lc >= 3 ? 'healthy' : lc >= 1 ? 'below 3×' : 'loses money'}` : '—'));
+  life.push(line('Months to earn back CAC', U.payback === 0 ? 'Immediately' : U.payback ? String(U.payback) : 'Never'));
+  life.push(line(ads ? 'Active users to cover core team' : 'Customers to cover core team', isFinite(U.beCust) ? num(U.beCust) : 'Never'));
+  life.push(line('Lifetime profit after CAC', small(U.ltv - P.cac), 'total'));
+  document.getElementById('lifecycle').innerHTML = `
+    <div class="section-head"><h2>Customer lifecycle</h2><p>${ads ? 'One typical sign-up, from first use to leaving.' : 'One typical customer, from signup to cancellation.'}</p></div>
+    <div class="stages">
+      <div class="stage"><span class="eyebrow">At signup</span><p class="xp">What it costs to win ${ads ? 'a user' : 'a customer'}, net of anything they pay up front. Usually negative: you spend first and earn it back over time.</p>${signup.join('')}</div>
+      <div class="stage"><span class="eyebrow">Each month after</span><p class="xp">${ads ? 'A free user earns ad revenue and costs a little to serve. A paying user pays the subscription instead of seeing ads.' : 'What a customer contributes each month once fees and serving costs are paid. Gross margin is the share of their payment you keep.'}</p>${monthly.join('')}</div>
+      <div class="stage"><span class="eyebrow">Over a lifetime</span><p class="xp">Whether winning ${ads ? 'a sign-up' : 'a customer'} pays off. An LTV : CAC of 3× or more is a healthy benchmark; below 1×, each one loses money.</p>${life.join('')}</div>
+    </div>`;
+}
+
+const SENS = [
+  ['price', 'Price'], ['upfrontPrice', 'Upfront price', 'upfront'], ['upfrontCost', 'Cost to deliver', 'upfront'],
+  ['cac', 'Acquisition cost'], ['lifetime', 'Customer lifetime'], ['growthScale', 'New-customer volume'], ['expansion', 'Expansion rate', 'expansion'],
+  ['annualShare', 'Share on annual plans', 'annual'], ['appFee', 'App store fee', 'platform'], ['costToServe', 'Cost to serve'], ['cpm', 'Ad eCPM', 'ads'], ['adViews', 'Ad views per user', 'ads'], ['payShare', 'Share who pay', 'ads'], ['freeLifetime', 'Free user lifetime', 'ads'],
+  ['costFTE', 'Cost per FTE'], ['overhead', 'Other monthly costs'],
+];
+function renderSens() {
+  document.getElementById('sm-fund').setAttribute('aria-pressed', sensMetric === 'fund');
+  document.getElementById('sm-cash').setAttribute('aria-pressed', sensMetric === 'cash');
+  const metric = r => sensMetric === 'fund' ? r.funding : r.end.cum;
+  const base = metric(R);
+  const better = v => sensMetric === 'fund' ? base - v : v - base;
+  document.getElementById('sens-base').textContent = sensMetric === 'fund' ? `Base: ${money(base)} needed` : `Base: ${money(base)} cash at month ${R.rows.length}`;
+  const pp = { ...P, mods: { ...P.mods }, growthScale: 1 };
+  const out = [];
+  for (const [k, lab, mod] of SENS) {
+    if (mod && !P.mods[mod]) continue;
+    if (!pp[k]) continue;
+    const label = typeof lab === 'function' ? lab() : lab;
+    const hi = metric(simulate({ ...pp, [k]: pp[k] * 1.2 })), lo = metric(simulate({ ...pp, [k]: pp[k] * 0.8 }));
+    out.push({ label, hi, lo, dh: better(hi), dl: better(lo) });
+  }
+  out.sort((a, b) => Math.max(Math.abs(b.dh), Math.abs(b.dl)) - Math.max(Math.abs(a.dh), Math.abs(a.dl)));
+  const maxD = Math.max(1, ...out.map(o => Math.max(Math.abs(o.dh), Math.abs(o.dl))));
+  const bar = (d, cls) => { const w = Math.abs(d) / maxD * 50; return `<div class="tor-bar ${cls} ${d >= 0 ? 'pos' : 'neg'}" style="left:${d >= 0 ? 50 : 50 - w}%;width:${Math.max(w, 0.4)}%"></div>`; };
+  document.getElementById('tor').innerHTML = out.map(o => `
+    <div class="tor-row" title="${o.label}: +20% → ${full(o.hi)}, −20% → ${full(o.lo)}">
+      <span>${o.label}</span>
+      <div class="tor-track">${bar(o.dh, 'hi')}${bar(o.dl, 'lo')}</div>
+      <span class="tor-vals"><span>+20%: ${money(o.hi)}</span><span>−20%: ${money(o.lo)}</span></span>
+    </div>`).join('');
+}
+
+function renderTable() {
+  const rows = R.rows, years = Math.ceil(rows.length / 12), ads = !!P.mods.ads;
+  let h = `<thead><tr><th>Year</th><th>${ads ? 'Sign-ups' : 'New customers'}</th><th>${ads ? 'Paying' : 'Customers'}</th>${ads ? '<th>Free users</th>' : ''}<th>Team (FTE)</th><th>Revenue</th>${ads ? '<th>of which ads</th>' : ''}<th>Costs</th><th>Net profit</th><th>Cash flow</th><th>Cumulative cash</th></tr></thead><tbody>`;
+  for (let yv = 0; yv < years; yv++) {
+    const sl = rows.slice(yv * 12, yv * 12 + 12), last = sl[sl.length - 1];
+    const sum = k => sl.reduce((a, r) => a + r[k], 0);
+    const net = sum('net'), cf = sum('cashFlow');
+    h += `<tr><td>Year ${yv + 1}</td><td>${num(sum('newU'))}</td><td>${num(last.active)}</td>${ads ? `<td>${num(last.free)}</td>` : ''}<td>${last.fte.toFixed(1)}</td><td>${full(sum('revenue'))}</td>${ads ? `<td>${full(sum('adRev'))}</td>` : ''}<td>${full(sum('costs'))}</td><td class="${net < 0 ? 'neg' : ''}">${full(net)}</td><td class="${cf < 0 ? 'neg' : ''}">${full(cf)}</td><td class="${last.cum < 0 ? 'neg' : ''}">${full(last.cum)}</td></tr>`;
+  }
+  document.getElementById('yearly').innerHTML = h + '</tbody>';
+}
+
+let raf = 0;
+function changed(now) {
+  save();
+  if (now) { recompute(); return; }
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(recompute);
+}
+function recompute() {
+  renderScenarioUI();
+  R = simulate(P);
+  U = unitEconomics(P);
+  renderTitles();
+  renderVerdict(); renderKpis(); renderLifecycle();
+  charts.forEach(renderChart); paintHover();
+  renderSens(); renderTable();
+}
+
+// Paula's contact or booking page; the header link stays hidden until this is set.
+const WORK_WITH_ME_URL = '';
+if (WORK_WITH_ME_URL) { const a = document.getElementById('cta'); a.href = WORK_WITH_ME_URL; a.hidden = false; }
+
+applyExplain();
+syncInputs();
+recompute();
+initScenarios();
+let rw = 0;
+new ResizeObserver(() => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => { charts.forEach(renderChart); paintHover(); }); }).observe(document.querySelector('.charts'));
+</script>
