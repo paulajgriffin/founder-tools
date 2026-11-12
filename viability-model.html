@@ -262,8 +262,8 @@ th:first-child { font-family: var(--font-mono); }
 <div class="page">
   <div class="intro">
     <p class="eyebrow">Startup viability model</p>
-    <h1>Can your startup pay for itself?</h1>
-    <p>Put in your best guesses about price, costs and growth. You’ll see how much money you need before the business earns it back, and which guesses matter most.</p>
+    <h1>Can you bootstrap your company?</h1>
+    <p>Put in your best guesses about price, costs and growth. You’ll see how much of your own money the business needs before it pays for itself, whether you can get there without investors, and which guesses matter most.</p>
   </div>
 
   <section class="card intake" id="intake" aria-label="Questions about your business" hidden>
@@ -330,7 +330,7 @@ th:first-child { font-family: var(--font-mono); }
     <section class="charts" aria-label="Charts">
       <figure class="card chart-card wide">
         <figcaption><p class="eyebrow">Cumulative cash</p><h3 id="t-cash"></h3></figcaption>
-        <p class="xp">All cash in minus all cash out since month 1. The lowest point is how much money you need to raise. Where the line climbs back above $0, the business has earned back everything it spent. If it dips below the red line, the funding runs out first.</p>
+        <p class="xp">All cash in minus all cash out since month 1. The lowest point is how much of your own money the business needs. Where the line climbs back above $0, the business has earned back everything it spent. If it dips below the red line, your own money runs out first and you would need outside funding.</p>
         <div class="plot" id="ch-cash"></div>
       </figure>
       <figure class="card chart-card wide">
@@ -367,7 +367,7 @@ th:first-child { font-family: var(--font-mono); }
           <p>Each input changed by 20% up and down, everything else held still.</p>
         </div>
         <div class="seg" role="group" aria-label="Sensitivity metric" style="min-width:280px">
-          <button type="button" id="sm-fund" aria-pressed="true">Funding needed</button>
+          <button type="button" id="sm-fund" aria-pressed="true">Cash needed</button>
           <button type="button" id="sm-cash" aria-pressed="false">Cash at end</button>
         </div>
       </div>
@@ -394,8 +394,8 @@ th:first-child { font-family: var(--font-mono); }
         <div class="note"><h3>CAC payback</h3><p>Months of a customer's margin needed to earn back what it cost to acquire them. Under 12 is strong for consumer products; much longer means growth eats cash for years.</p></div>
         <div class="note"><h3>MRR and ARR</h3><p>Monthly recurring revenue is this month's subscription revenue. Annual recurring revenue is MRR × 12. One-time fees are not included in either.</p></div>
         <div class="note"><h3>Expansion and net revenue retention</h3><p>Expansion is existing customers spending more over time: upgrades, add-ons, more usage. When expansion outpaces churn, revenue grows even with no new customers.</p></div>
-        <div class="note"><h3>Annual plans and deferred revenue</h3><p>An annual plan collects a year of cash up front but counts as revenue one month at a time. It improves cash flow and lowers the funding you need, without changing profit.</p></div>
-        <div class="note"><h3>Burn and runway</h3><p>Burn is how much cash the business loses each month. Runway is how many months the money in the bank lasts at that rate. Funding needed here is the deepest the cash ever goes.</p></div>
+        <div class="note"><h3>Annual plans and deferred revenue</h3><p>An annual plan collects a year of cash up front but counts as revenue one month at a time. It improves cash flow and lowers the cash you need to put in, without changing profit.</p></div>
+        <div class="note"><h3>Burn and runway</h3><p>Burn is how much cash the business loses each month. Runway is how many months the money in the bank lasts at that rate. Cash needed here is the deepest the cash ever goes: the amount you have to cover yourself to bootstrap.</p></div>
         <div class="note"><h3>Market ceiling</h3><p>No product reaches everyone. The ceiling is the largest share of potential customers you could realistically hold. Sign-ups slow and get more expensive as you approach it.</p></div>
         <div class="note"><h3>eCPM and ad revenue per user</h3><p>eCPM is what ad networks pay you per 1,000 ads shown. Monthly ad revenue per user = ad views ÷ 1,000 × eCPM, so 120 views at a $6 eCPM earns $0.72 per user per month.</p></div>
         <div class="note"><h3>Freemium conversion</h3><p>The share of free users who pay. 2–5% is typical for consumer apps, so the free tier has to be cheap to run and keep bringing in the few who upgrade.</p></div>
@@ -412,7 +412,7 @@ th:first-child { font-family: var(--font-mono); }
         <div class="note"><h3>Expansion</h3><p>With expansion on, each remaining customer's spend grows by the yearly rate, compounding monthly. Their cost to serve grows with it, since more usage costs more to deliver.</p></div>
         <div class="note"><h3>Free and paying users</h3><p>With a free tier, each month's sign-ups split into paying customers and free users. Free users earn ad revenue, cost a little to serve, and leave sooner. Acquisition cost applies to every sign-up.</p></div>
         <div class="note"><h3>Team</h3><p>A pre-launch team grows to a core team over a few months, then adds one FTE of support and operations per so-many customers. Fractional FTEs stand in for part-time hires and contractors.</p></div>
-        <div class="note"><h3>Cash versus profit</h3><p>Profit counts revenue and costs when earned. Cash counts annual plans when paid, physical inventory when ordered, and one-time launch costs in month 1. Funding needed is the lowest point of cumulative cash.</p></div>
+        <div class="note"><h3>Cash versus profit</h3><p>Profit counts revenue and costs when earned. Cash counts annual plans when paid, physical inventory when ordered, and one-time launch costs in month 1. Cash needed is the lowest point of cumulative cash.</p></div>
       </div>
     </section>
   </main>
@@ -627,9 +627,9 @@ const FIELDS = [
   { g: 'retention', id: 'lifetime', label: p => p.mods.ads ? 'Paying user lifetime' : 'Average lifetime', suf: 'mo', min: 2, max: 120, step: 1, def: 24, help: 'How long a typical customer keeps paying. Monthly churn is 1 ÷ lifetime, so 24 months means about 4% cancel each month.' },
   { g: 'retention', id: 'extraEarly', label: 'Extra early churn', suf: '%/mo', min: 0, max: 30, step: 0.5, def: 0, help: 'Additional cancellations in a customer’s first three months, when people who were never a good fit leave.' },
 
-  { g: 'growth', id: 'launch', label: 'Pre-launch', suf: 'mo', min: 0, max: 36, step: 1, def: 2, help: 'Months of building before the first paying customer.' },
-  { g: 'growth', id: 'startNew', label: 'At launch', suf: '/mo', min: 1, max: 50000, step: 1, log: true, def: 500, help: 'New customers per month right after launch. With a free tier, this counts every sign-up, free or paying.' },
-  { g: 'growth', id: 'peakNew', label: 'At full speed', suf: '/mo', min: 1, max: 100000, step: 1, log: true, def: 2000, help: 'New customers (or sign-ups, with a free tier) per month once growth levels off.' },
+  { g: 'growth', id: 'launch', label: 'Pre-launch', suf: 'mo', min: 0, max: 36, step: 1, def: 3, help: 'Months of building before the first paying customer.' },
+  { g: 'growth', id: 'startNew', label: 'At launch', suf: '/mo', min: 1, max: 50000, step: 1, log: true, def: 100, help: 'New customers per month right after launch. With a free tier, this counts every sign-up, free or paying.' },
+  { g: 'growth', id: 'peakNew', label: 'At full speed', suf: '/mo', min: 1, max: 100000, step: 1, log: true, def: 600, help: 'New customers (or sign-ups, with a free tier) per month once growth levels off.' },
   { g: 'growth', id: 'ramp', label: 'Months to full speed', suf: 'mo', min: 1, max: 72, step: 1, def: 30, help: 'How long sign-ups take to climb from the launch rate to full speed.' },
   { g: 'growth', id: 'cac', label: 'Acquisition cost', pre: '$', min: 1, max: 50000, step: 1, log: true, def: 20, help: 'Marketing and sales spend per new customer (CAC). Consumer apps often spend $10–$100; products with longer sales or installs can spend much more. With a free tier, it is the cost per sign-up or install.' },
 
@@ -637,15 +637,15 @@ const FIELDS = [
   { g: 'market', id: 'maxShare', label: 'Max market share', suf: '%', min: 0.1, max: 25, step: 0.1, def: 2, help: 'The largest share of potential customers you could realistically hold at once. Sign-ups slow as you approach it.' },
   { g: 'market', id: 'cacRise', label: 'CAC rise at ceiling', suf: '%', min: 0, max: 300, step: 10, def: 100, help: 'Early adopters are cheap to reach; later customers cost more. 100% means CAC doubles as you near the ceiling.' },
 
-  { g: 'team', id: 'preFTE', label: 'Pre-launch team', suf: 'FTE', min: 0, max: 20, step: 0.5, def: 0.5, help: 'People working before launch. FTE means full-time equivalent: two half-time people = 1 FTE.' },
-  { g: 'team', id: 'coreFTE', label: 'Core team', suf: 'FTE', min: 0, max: 50, step: 0.5, def: 2, help: 'Team size once post-launch hiring is done, before hires driven by customer growth.' },
+  { g: 'team', id: 'preFTE', label: 'Pre-launch team', suf: 'FTE', min: 0, max: 20, step: 0.5, def: 1, help: 'People working before launch. FTE means full-time equivalent: two half-time people = 1 FTE.' },
+  { g: 'team', id: 'coreFTE', label: 'Core team', suf: 'FTE', min: 0, max: 50, step: 0.5, def: 1.5, help: 'Team size once post-launch hiring is done, before hires driven by customer growth.' },
   { g: 'team', id: 'hireRamp', label: 'Months to hire', suf: 'mo', min: 1, max: 24, step: 1, def: 6, help: 'How long it takes to grow from the pre-launch team to the core team.' },
   { g: 'team', id: 'custPerFTE', label: 'Users per hire', min: 0, max: 100000, step: 10, def: 24000, help: 'Adds one FTE of support and operations for every this-many active users (paying and free). Products that need hands-on help need far fewer customers per hire. 0 turns it off.' },
-  { g: 'team', id: 'costFTE', label: 'Cost per FTE', pre: '$', suf: '/yr', min: 50000, max: 500000, step: 5000, def: 250000, help: 'Fully loaded cost per person: salary plus benefits, payroll taxes and equipment, usually 1.2–1.4× salary.' },
-  { g: 'team', id: 'overhead', label: 'Other costs', pre: '$', suf: '/mo', min: 0, max: 100000, step: 500, def: 5000, help: 'Rent, software, legal, accounting, insurance and other fixed monthly costs.' },
+  { g: 'team', id: 'costFTE', label: 'Cost per FTE', pre: '$', suf: '/yr', min: 0, max: 500000, step: 5000, def: 80000, help: 'Fully loaded cost per person: salary plus benefits, payroll taxes and equipment, usually 1.2–1.4× salary. For founders, use what you need to draw to live on.' },
+  { g: 'team', id: 'overhead', label: 'Other costs', pre: '$', suf: '/mo', min: 0, max: 100000, step: 500, def: 1000, help: 'Rent, software, legal, accounting, insurance and other fixed monthly costs.' },
   { g: 'team', id: 'costGrowth', label: 'Cost growth', suf: '%/yr', min: 0, max: 10, step: 0.5, def: 3, help: 'Yearly growth in salaries and other costs (raises, inflation).' },
 
-  { g: 'cash', id: 'funding', label: 'Funding raised', pre: '$', min: 10000, max: 50000000, step: 1000, log: true, def: 500000, help: 'Money raised or available to spend. Shown as a red line on the cash chart; cash below it means you run out.' },
+  { g: 'cash', id: 'funding', label: 'Your own money', pre: '$', min: 10000, max: 50000000, step: 1000, log: true, def: 100000, help: 'What you can put in without investors: savings, plus any cash the founders can add along the way. Shown as a red line on the cash chart; cash below it means you run out.' },
   { g: 'cash', id: 'inventoryLead', mod: 'physical', label: 'Inventory lead', suf: 'mo', min: 0, max: 6, step: 1, def: 2, help: 'Hardware is paid for this many months before it ships, which ties up cash.' },
   { g: 'cash', id: 'launchCost', label: 'Launch costs', pre: '$', min: 0, max: 2000000, step: 10000, def: 0, help: 'One-time costs in month 1: tooling, certification, an agency build, legal setup.' },
 
@@ -658,19 +658,19 @@ const TEMPLATES = {
     name: 'Subscription app',
     desc: 'An app individuals pay for monthly or yearly. Cheap to serve but churn is high, so the business lives or dies on acquisition cost and retention.',
     mods: { upfront: false, physical: false, platform: true, annual: true, expansion: false, ads: false },
-    v: { price: 10, cac: 30, appFee: 15, inAppShare: 80, costToServe: 0.5, lifetime: 12, extraEarly: 8, annualShare: 35, annualDiscount: 30, launch: 4, startNew: 300, peakNew: 6000, ramp: 24, tam: 40000, maxShare: 1, preFTE: 1, coreFTE: 3, custPerFTE: 40000, costFTE: 200000, overhead: 5000, funding: 750000, arrMult: 3 },
+    v: { price: 10, cac: 20, appFee: 15, inAppShare: 80, costToServe: 0.5, lifetime: 12, extraEarly: 8, annualShare: 35, annualDiscount: 30, launch: 4, startNew: 100, peakNew: 2000, ramp: 24, tam: 40000, maxShare: 1, custPerFTE: 40000, arrMult: 3 },
   },
   ads: {
     name: 'Ad-supported app',
     desc: 'A free app paid for by advertising, with an optional paid upgrade to remove ads. Each free user earns pennies a month, so it only works at large scale with very cheap acquisition.',
     mods: { upfront: false, physical: false, platform: true, annual: false, expansion: false, ads: true },
-    v: { price: 5, appFee: 15, inAppShare: 90, costToServe: 0.2, lifetime: 12, extraEarly: 10, payShare: 3, freeLifetime: 6, adViews: 120, cpm: 6, freeServe: 0.05, cac: 2, launch: 4, startNew: 5000, peakNew: 80000, ramp: 24, tam: 100000, maxShare: 2, cacRise: 150, preFTE: 1, coreFTE: 3, custPerFTE: 500000, costFTE: 200000, overhead: 5000, funding: 1000000, arrMult: 2 },
+    v: { price: 5, appFee: 15, inAppShare: 90, costToServe: 0.2, lifetime: 12, extraEarly: 10, payShare: 3, freeLifetime: 6, adViews: 120, cpm: 6, freeServe: 0.05, cac: 1, launch: 4, startNew: 3000, peakNew: 40000, ramp: 24, tam: 100000, maxShare: 2, cacRise: 150, custPerFTE: 500000, arrMult: 2 },
   },
   usage: {
     name: 'Usage-based or AI product',
     desc: 'Customers pay based on how much they use, often an AI or API product. Revenue grows with usage, but so does the cost of compute, so gross margin is the number to watch.',
     mods: { upfront: false, physical: false, platform: false, annual: false, expansion: true, ads: false },
-    v: { price: 60, cac: 120, costToServe: 22, costPct: 37, lifetime: 16, extraEarly: 5, expansion: 20, launch: 3, startNew: 100, peakNew: 1500, ramp: 24, tam: 3000, maxShare: 2, preFTE: 1, coreFTE: 3, custPerFTE: 4000, overhead: 8000, funding: 1000000, arrMult: 5 },
+    v: { price: 60, cac: 100, costToServe: 22, costPct: 37, lifetime: 16, extraEarly: 5, expansion: 20, launch: 3, startNew: 30, peakNew: 400, ramp: 24, tam: 3000, maxShare: 2, custPerFTE: 4000, overhead: 2000, arrMult: 5 },
   },
   hardware: {
     name: 'Hardware + subscription',
@@ -1060,7 +1060,7 @@ chart('ch-cash', () => {
   return {
     n: R.rows.length, height: 250, fmt: money, launch: R.launch, aria: 'Cumulative cash by month',
     series: [{ name: 'Cumulative cash', color: 'var(--chart-1)', values: R.rows.map(r => r.cum) }],
-    refs: P.funding > 0 ? [{ v: -P.funding, label: `Funding raised ${money(P.funding)}` }] : [],
+    refs: P.funding > 0 ? [{ v: -P.funding, label: `Your own money ${money(P.funding)}` }] : [],
     markers,
   };
 });
@@ -1130,24 +1130,28 @@ const ICON = {
 function renderVerdict() {
   const H = R.rows.length, end = R.end;
   let k, chip, h, sub;
-  const fundTxt = P.funding > 0 ? (R.funding <= P.funding ? `Your ${money(P.funding)} raise covers it with ${money(P.funding - R.funding)} to spare.` : `That is ${money(R.funding - P.funding)} more than the ${money(P.funding)} raised.`) : '';
+  const own = money(P.funding), need = money(R.funding);
+  const covered = R.funding <= P.funding, gap = money(Math.abs(P.funding - R.funding));
   if (U.activeMargin <= 0) {
-    k = 'crit'; chip = 'Not viable';
+    k = 'crit'; chip = 'Can’t bootstrap';
     h = P.mods.ads ? 'The average user loses money each month' : 'Every customer loses money each month';
     sub = P.mods.ads ? `After serving costs, the average active user costs ${money(-U.activeMargin, 2)} a month more than they bring in. More users make this worse; raise ad revenue or the share who pay first.` : `After fees and the cost to serve them, each customer costs ${money(-U.margin, 2)} a month more than they pay. More customers make this worse; raise the price or lower the cost to serve first.`;
-  } else if (R.payback) {
-    const short = P.funding > 0 && R.funding > P.funding;
-    k = short ? 'warn' : 'good'; chip = short ? 'Viable, underfunded' : 'Viable';
-    h = `Needs ${money(R.funding)} to reach payback in month ${R.payback}`;
-    sub = `Cash bottoms out in month ${R.minMonth}. ${fundTxt} Profitable every month from month ${R.breakeven}.`;
-  } else if (end.net > 0) {
-    k = 'warn'; chip = 'Slow payback';
-    h = `Profitable by month ${R.breakeven}, but not paid back within ${H} months`;
-    sub = `Cash is still ${money(end.cum)} at month ${H}, against a low of ${money(R.minCum)}. ${fundTxt}`;
-  } else {
-    k = 'crit'; chip = 'Not viable yet';
+  } else if (end.net <= 0) {
+    k = 'crit'; chip = 'Can’t bootstrap yet';
     h = `Still losing money at month ${H}`;
-    sub = `Monthly costs exceed revenue by ${money(-end.net)} at the end of the time frame. More customers, a higher price, or a smaller team would change this.`;
+    sub = `Monthly costs exceed revenue by ${money(-end.net)} at the end of the time frame, so it does not pay for itself in this time frame, however much you put in. More customers, a higher price, or a smaller team would change this.`;
+  } else if (R.funding === 0) {
+    k = 'good'; chip = 'You can bootstrap this';
+    h = 'Yes, it pays its own way from the start';
+    sub = `Cash never drops below zero, so the business funds itself. Profitable every month from month ${R.breakeven}.`;
+  } else if (covered) {
+    k = R.payback ? 'good' : 'warn'; chip = R.payback ? 'You can bootstrap this' : 'Bootstrappable, slow payback';
+    h = `Yes, it needs ${need} of your ${own}`;
+    sub = `Cash is at its lowest in month ${R.minMonth}, leaving ${gap} of your money as a buffer. Profitable every month from month ${R.breakeven}` + (R.payback ? `, and everything you put in is earned back by month ${R.payback}.` : `, but what you put in is not earned back within ${H} months.`);
+  } else {
+    k = 'warn'; chip = 'Needs outside money';
+    h = `Not on ${own}. It needs ${need} before it pays for itself`;
+    sub = `That is ${gap} more than you can put in, with cash at its lowest in month ${R.minMonth}. To bootstrap, close the gap with a smaller team, later hires, or a lower acquisition cost. Otherwise it needs investors or a loan. Profitable every month from month ${R.breakeven}.`;
   }
   document.getElementById('verdict').innerHTML = `<span class="chip ${k}">${ICON[k]}${chip}</span><h2>${h}</h2><p>${sub}</p>`;
 }
@@ -1157,9 +1161,9 @@ function renderKpis() {
   const ads = !!P.mods.ads;
   const arr = (end.subRev + (ads ? end.adRev : 0)) * 12;
   const fundCls = P.funding > 0 ? (R.funding <= P.funding ? 'good' : 'crit') : '';
-  const fundSub = P.funding > 0 ? (R.funding <= P.funding ? `Covered by ${money(P.funding)} raised` : `${money(R.funding - P.funding)} short of the ${money(P.funding)} raised`) : (R.minMonth ? `Lowest cash, month ${R.minMonth}` : 'Cash never goes negative');
+  const fundSub = P.funding > 0 ? (R.funding <= P.funding ? `Covered by your ${money(P.funding)}` : `${money(R.funding - P.funding)} more than your ${money(P.funding)}`) : (R.minMonth ? `Lowest cash, month ${R.minMonth}` : 'Cash never goes negative');
   const tiles = [
-    ['Funding needed', money(R.funding), fundSub, fundCls, 'The deepest your cash goes before revenue catches up. Raise at least this, plus a buffer for surprises.', 'lead'],
+    ['Cash needed', money(R.funding), fundSub, fundCls, 'The deepest your cash goes before revenue catches up. To bootstrap, you need at least this much of your own money, plus a buffer for surprises.', 'lead'],
     ['Cash payback', R.payback ? `Month ${R.payback}` : 'Not reached', R.payback ? `Year ${Math.ceil(R.payback / 12)}` : `Cash ${money(end.cum)} at month ${H}`, '', 'When everything the business has spent has been earned back.'],
     ['Profitable every month from', R.breakeven ? `Month ${R.breakeven}` : 'Not reached', R.breakeven ? `Year ${Math.ceil(R.breakeven / 12)}` : `Within ${H} months`, '', 'From this month on, each month brings in more than it spends.'],
     ads ? [`Users at month ${H}`, num(end.active + end.free), `${num(end.active)} paying · ${num(end.free)} free`, '', 'Active free and paying users at the end of the time frame.']
@@ -1298,7 +1302,7 @@ const INTAKE_STEPS = [
   { id: 'pricing', title: 'Pricing', lede: 'What one paying customer brings in each month, and what they cost you.', fields: ['price', 'costToServe', 'costPct'] },
   { id: 'customers', title: 'Customers', lede: 'How fast you win customers, what each one costs to win, and how long they stay.', fields: ['startNew', 'peakNew', 'ramp', 'cac', 'lifetime', 'tam'] },
   { id: 'team', title: 'Team and costs', lede: 'The people and fixed costs the business carries.', fields: ['preFTE', 'coreFTE', 'costFTE', 'overhead'] },
-  { id: 'cash', title: 'Cash and timing', lede: 'The money you have, and the period to look at.', fields: ['funding', 'launch', 'horizon'] },
+  { id: 'cash', title: 'Cash and timing', lede: 'What you can put in without investors, and the period to look at.', fields: ['funding', 'launch', 'horizon'] },
   { id: 'review', title: 'Check your answers', lede: 'Fix anything that looks wrong. You can still change every number on the results screen.' },
 ];
 const QUESTION = {
@@ -1324,7 +1328,7 @@ const QUESTION = {
   coreFTE: 'How big is the core team after launch?',
   costFTE: 'What does one full-time person cost per year?',
   overhead: 'What are your other fixed costs each month?',
-  funding: 'How much money have you raised, or can you spend?',
+  funding: 'How much of your own money can you put in?',
   launch: 'How many months until your first paying customer?',
   horizon: 'How many months ahead should the model look?',
 };
