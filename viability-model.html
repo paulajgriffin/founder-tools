@@ -213,6 +213,46 @@ th:first-child { font-family: var(--font-mono); }
 .note { display: grid; gap: 4px; align-content: start; }
 .note h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
 .note p { color: var(--ink-muted); font-size: 14px; line-height: 22px; max-width: 62ch; }
+
+/* ---------- Intake ---------- */
+.intake { max-width: 760px; padding: 24px; display: grid; gap: 20px; }
+@media (max-width: 640px) { .intake { padding: 16px; } }
+.ik-progress { display: grid; gap: 8px; }
+.ik-bar { height: 4px; background: var(--line); border-radius: var(--radius-full); overflow: hidden; }
+.ik-bar i { display: block; height: 100%; background: var(--ink); border-radius: inherit; transition: width .2s; }
+.ik-body { display: grid; gap: 20px; }
+.ik-head { display: grid; gap: 8px; }
+.ik-head h2 { font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -0.015em; }
+.ik-head h2:focus-visible { box-shadow: none; }
+.ik-lede { color: var(--ink-muted); max-width: 62ch; }
+.opts { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; padding: 12px 16px; border: 1px solid var(--line-field); border-radius: var(--radius-md); cursor: pointer; }
+.opt:has(input:checked) { background: var(--sky-100); border-color: var(--sky-600); }
+.opt input { accent-color: var(--ink); width: 16px; height: 16px; margin: 5px 0 0; }
+.opt-t { font-weight: 600; }
+.opt-d { grid-column: 2; font-size: 14px; line-height: 22px; color: var(--ink-muted); }
+.q { display: grid; gap: 6px; }
+.q-l { font-weight: 600; font-size: 17px; line-height: 26px; }
+.q-h { font-size: 14px; line-height: 22px; color: var(--ink-muted); max-width: 62ch; }
+.q-row { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 2px; }
+.q-num { height: 40px; width: 200px; max-width: 100%; }
+.q-num input { font-size: 16px; }
+.q-num:has(input:disabled) { background: var(--surface-alt); border-color: var(--line); }
+.q-num input:disabled { color: var(--ink-subtle); }
+.q.bad .q-num { border-color: var(--red-700); }
+.q-err { font-size: 14px; line-height: 20px; color: var(--red-700); }
+.ik-saved { display: grid; gap: 8px; max-width: 420px; }
+.ik-nav { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
+.ik-nav .sp { flex: 1; }
+.btn-secondary { background: var(--surface); border-color: var(--line-field); color: var(--ink); }
+.btn-secondary:hover { background: var(--surface-alt); }
+.rev { display: grid; gap: 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.rev:last-child { border-bottom: 0; padding-bottom: 0; }
+.rev-h { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.rev-h h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.tag, .f.assumed label::after { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--sun-100); color: var(--sun-900); margin-left: 8px; white-space: nowrap; }
+.f.assumed label::after { content: "assumed"; display: inline-block; margin-left: 6px; }
+.results-bar { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; align-items: baseline; font-size: 14px; line-height: 22px; color: var(--ink-muted); margin-bottom: -16px; }
 </style>
 
 <header class="pg-header">
@@ -227,7 +267,28 @@ th:first-child { font-family: var(--font-mono); }
     <p>Put in your best guesses about price, costs and growth. You’ll see how much money you need before the business earns it back, and which guesses matter most.</p>
   </div>
 
-<div class="app">
+  <section class="card intake" id="intake" aria-label="Questions about your business" hidden>
+    <div class="ik-progress" id="ik-progress">
+      <p class="eyebrow" id="ik-count" aria-live="polite"></p>
+      <div class="ik-bar" aria-hidden="true"><i id="ik-fill"></i></div>
+    </div>
+    <form id="ik-form" novalidate>
+      <div class="ik-body" id="ik-body"></div>
+      <div class="ik-nav" style="margin-top:20px">
+        <button type="button" class="btn btn-secondary" id="ik-back">Back</button>
+        <button type="submit" class="btn btn-primary" id="ik-next">Next</button>
+        <span class="sp"></span>
+        <button type="button" class="link-btn" id="ik-skip">Skip to results</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="results-bar" id="results-bar" hidden>
+    <span id="assumed-note" aria-live="polite"></span>
+    <button type="button" class="link-btn" id="restart">Restart questions</button>
+  </div>
+
+<div class="app" id="app" hidden>
   <aside class="rail" aria-label="Model inputs">
     <div class="rail-head">
       <label class="toggle"><input type="checkbox" id="explain"> Show explanations</label>
@@ -640,9 +701,26 @@ let notes = '';
 let sensMetric = 'fund';
 let currentId = '';
 let explain = true;
-try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (s && s.p) { P = normalize(s.p); currentId = s.cur || ''; notes = typeof s.notes === 'string' ? s.notes : ''; } } catch (_) {}
+// Intake: first-time visitors answer questions before seeing results.
+let view = 'intake';
+let step = 0;
+let answered = new Set(), unsure = new Set(), assumed = new Set();
+let modsTouched = false;
+try {
+  const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  if (s && s.p) {
+    P = normalize(s.p); currentId = s.cur || ''; notes = typeof s.notes === 'string' ? s.notes : '';
+    view = s.view === 'intake' ? 'intake' : 'results';
+    const ik = s.ik && typeof s.ik === 'object' ? s.ik : {};
+    const ids = a => new Set(Array.isArray(a) ? a.filter(id => FIELDS.some(f => f.id === id)) : []);
+    step = Number.isInteger(ik.step) ? ik.step : 0;
+    answered = ids(ik.answered); unsure = ids(ik.unsure); assumed = ids(ik.assumed);
+    modsTouched = !!ik.modsTouched;
+  }
+} catch (_) {}
 try { explain = localStorage.getItem('svm-explain') !== '0'; } catch (_) {}
-const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify({ p: P, cur: currentId, notes })); } catch (_) {} };
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify({ p: P, cur: currentId, notes, view, ik: { step, answered: [...answered], unsure: [...unsure], assumed: [...assumed], modsTouched } })); } catch (_) {} };
+const clearIntake = () => { answered.clear(); unsure.clear(); assumed.clear(); modsTouched = false; };
 
 // ---------- formatting ----------
 const MINUS = '−';
@@ -689,7 +767,7 @@ const ptypeSel = document.getElementById('ptype');
 ptypeSel.innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('');
 ptypeSel.addEventListener('change', () => {
   P = templateDefaults(ptypeSel.value);
-  currentId = ''; scenName.value = '';
+  currentId = ''; scenName.value = ''; clearIntake();
   syncInputs(); changed(true);
 });
 
@@ -722,8 +800,8 @@ for (const g of GROUPS) {
       ${f.help ? `<p class="xp small">${esc(f.help)}</p>` : ''}`;
     sec.appendChild(w);
     const n = w.querySelector('input[type=number]'), r = w.querySelector('input[type=range]');
-    n.addEventListener('input', () => { const v = parseFloat(n.value); if (isFinite(v) && v >= 0) { P[f.id] = v; r.value = toSlider(f, v); changed(); } });
-    r.addEventListener('input', () => { const v = fromSlider(f, parseFloat(r.value)); P[f.id] = v; n.value = v; changed(); });
+    n.addEventListener('input', () => { const v = parseFloat(n.value); if (isFinite(v) && v >= 0) { P[f.id] = v; r.value = toSlider(f, v); assumed.delete(f.id); unsure.delete(f.id); answered.add(f.id); changed(); } });
+    r.addEventListener('input', () => { const v = fromSlider(f, parseFloat(r.value)); P[f.id] = v; n.value = v; assumed.delete(f.id); unsure.delete(f.id); answered.add(f.id); changed(); });
   }
   groupsEl.appendChild(sec);
 }
@@ -786,6 +864,14 @@ function renderScenarioUI() {
   scenDel.hidden = !cur || !canWrite || !store;
   const state = n ? `${n} change${n > 1 ? 's' : ''} from ${cur ? 'saved' : 'defaults'}` : (cur ? 'Saved' : 'Defaults');
   scenStatus.textContent = flashMsg || `${state} · ${storeNote}`;
+  let na = 0;
+  for (const f of FIELDS) {
+    const on = assumed.has(f.id) && (!f.mod || P.mods[f.mod]);
+    if (on) na++;
+    document.getElementById('f-' + f.id).classList.toggle('assumed', on);
+  }
+  document.getElementById('assumed-note').textContent = na ? `${na} input${na > 1 ? 's use' : ' uses'} a typical value, marked “assumed” below. Change any input and the charts update.` : 'Change any input and the charts update.';
+  if (view === 'intake' && step === 0 && typeof renderIntake === 'function') renderIntake();
 }
 function flash(msg) {
   flashMsg = msg; renderScenarioUI();
@@ -798,7 +884,7 @@ scenSel.addEventListener('change', () => {
   P = s ? normalize(s.inputs) : templateDefaults(P.type);
   if (s) notes = s.notes || '';
   scenName.value = s ? s.name : '';
-  scenConfirm.hidden = true;
+  scenConfirm.hidden = true; clearIntake();
   syncInputs(); changed(true);
 });
 scenName.addEventListener('input', renderScenarioUI);
@@ -1196,11 +1282,191 @@ function recompute() {
   renderSens(); renderTable();
 }
 
+// ---------- intake ----------
+// One screen per step. Steps with `when` only appear if that part of the business is ticked.
+const INTAKE_STEPS = [
+  { id: 'welcome' },
+  { id: 'type', title: 'What are you building?', lede: 'Pick the closest match. It sets a typical starting value for every question after this.' },
+  { id: 'mods', title: 'How does it make money?', lede: 'Every product here charges a monthly price. Tick anything else that applies.' },
+  { id: 'upfront', title: 'The one-time purchase', lede: 'What a new customer buys once, when they sign up.', when: p => p.mods.upfront, fields: ['upfrontPrice', 'upfrontCost', 'shipping'] },
+  { id: 'ads', title: 'The free tier', lede: 'How many people pay, and what the rest earn you in ads.', when: p => p.mods.ads, fields: ['payShare', 'adViews', 'cpm'] },
+  { id: 'fees', title: 'Fees and plans', lede: 'The extras you ticked that change what you keep from each customer.', when: p => p.mods.platform || p.mods.annual || p.mods.expansion, fields: ['appFee', 'annualShare', 'expansion'] },
+  { id: 'pricing', title: 'Pricing', lede: 'What one paying customer brings in each month, and what they cost you.', fields: ['price', 'costToServe'] },
+  { id: 'customers', title: 'Customers', lede: 'How fast you win customers, what each one costs to win, and how long they stay.', fields: ['startNew', 'peakNew', 'ramp', 'cac', 'lifetime', 'tam'] },
+  { id: 'team', title: 'Team and costs', lede: 'The people and fixed costs the business carries.', fields: ['preFTE', 'coreFTE', 'costFTE', 'overhead'] },
+  { id: 'cash', title: 'Cash and timing', lede: 'The money you have, and the period to look at.', fields: ['funding', 'launch', 'horizon'] },
+  { id: 'review', title: 'Check your answers', lede: 'Fix anything that looks wrong. You can still change every number on the results screen.' },
+];
+const QUESTION = {
+  upfrontPrice: 'What does a new customer pay up front?',
+  upfrontCost: 'What does it cost you to deliver that?',
+  shipping: 'What does shipping cost per order?',
+  payShare: 'What share of sign-ups will pay?',
+  adViews: 'How many ads does a free user see each month?',
+  cpm: 'What do you earn per 1,000 ads shown (eCPM)?',
+  appFee: 'What cut does the app store take?',
+  annualShare: 'What share of customers will pay yearly?',
+  expansion: 'How much does a customer’s spending grow each year?',
+  price: 'What does a customer pay each month?',
+  costToServe: 'What does one paying customer cost you each month?',
+  startNew: 'How many new customers a month right after launch?',
+  peakNew: 'How many new customers a month at full speed?',
+  ramp: 'How many months to get from launch to full speed?',
+  cac: 'What does it cost to win one new customer?',
+  lifetime: 'How many months does a typical customer stay?',
+  tam: 'How many people could plausibly buy this, in thousands?',
+  preFTE: 'How many people are working on it before launch?',
+  coreFTE: 'How big is the core team after launch?',
+  costFTE: 'What does one full-time person cost per year?',
+  overhead: 'What are your other fixed costs each month?',
+  funding: 'How much money have you raised, or can you spend?',
+  launch: 'How many months until your first paying customer?',
+  horizon: 'How many months ahead should the model look?',
+};
+const fieldById = id => FIELDS.find(f => f.id === id);
+const activeSteps = () => INTAKE_STEPS.filter(s => !s.when || s.when(P));
+const stepFields = s => (s.fields || []).map(fieldById).filter(f => !f.mod || P.mods[f.mod]);
+const typical = id => templateDefaults(P.type)[id];
+const showVal = (f, v) => `${f.pre || ''}${Number(v).toLocaleString('en-US')}${f.suf ? (/^[a-z]{2,}/i.test(f.suf) ? ' ' : '') + f.suf : ''}`;
+
+const ikBody = document.getElementById('ik-body');
+function renderProgress() {
+  const steps = activeSteps(), last = steps.length - 1;
+  document.getElementById('ik-progress').hidden = step === 0;
+  document.getElementById('ik-count').textContent = `Step ${step} of ${last}`;
+  document.getElementById('ik-fill').style.width = (step / last * 100) + '%';
+}
+function renderIntake(focus) {
+  const steps = activeSteps();
+  step = Math.max(0, Math.min(step, steps.length - 1));
+  const s = steps[step];
+  renderProgress();
+  document.getElementById('ik-back').hidden = step === 0;
+  document.getElementById('ik-next').textContent = s.id === 'welcome' ? 'Start' : s.id === 'review' ? 'See results' : 'Next';
+  document.getElementById('ik-skip').hidden = s.id === 'review';
+  const head = `<div class="ik-head"><h2 tabindex="-1">${s.title}</h2><p class="ik-lede">${s.lede}</p></div>`;
+  let h = '';
+  if (s.id === 'welcome') {
+    const keep = (document.getElementById('ik-scen') || {}).value;
+    h = `<div class="ik-head"><h2 tabindex="-1">A few questions, then your numbers</h2><p class="ik-lede">It takes about two minutes. Answer what you know and tick “Not sure” for the rest. Every answer can be changed on the results screen.</p></div>`;
+    if (scenarios.length) h += `<div class="ik-saved"><label for="ik-scen" class="eyebrow">Or open a saved scenario</label><div class="scen-save"><select id="ik-scen">${scenarios.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><button type="button" class="btn btn-secondary" id="ik-open">Open</button></div></div>`;
+    ikBody.innerHTML = h;
+    const sel = document.getElementById('ik-scen');
+    if (sel) {
+      if (keep && scenarios.some(x => x.id === keep)) sel.value = keep;
+      document.getElementById('ik-open').addEventListener('click', () => {
+        const sc = scenarios.find(x => x.id === sel.value); if (!sc) return;
+        currentId = sc.id; P = normalize(sc.inputs); notes = sc.notes || ''; scenName.value = sc.name;
+        clearIntake(); showResults();
+      });
+    }
+  } else if (s.id === 'type') {
+    h = head + `<fieldset class="opts"><legend class="eyebrow" style="margin-bottom:8px">Product type</legend>` + Object.entries(TEMPLATES).map(([k, t]) => `<label class="opt"><input type="radio" name="ik-type" value="${k}"${k === P.type ? ' checked' : ''}><span class="opt-t">${t.name}</span><span class="opt-d">${t.desc}</span></label>`).join('') + `</fieldset>`;
+    ikBody.innerHTML = h;
+    ikBody.querySelectorAll('input[name=ik-type]').forEach(r => r.addEventListener('change', () => {
+      // Keep what the user already answered; everything else takes the new type's typical values.
+      const prev = P; P = templateDefaults(r.value);
+      for (const id of answered) P[id] = prev[id];
+      if (modsTouched) P.mods = { ...prev.mods };
+      currentId = ''; scenName.value = ''; save();
+    }));
+  } else if (s.id === 'mods') {
+    h = head + `<fieldset class="opts"><legend class="eyebrow" style="margin-bottom:8px">What the business includes</legend>` + MODS.map(m => `<label class="opt"><input type="checkbox" id="ik-mod-${m.id}"${P.mods[m.id] ? ' checked' : ''}><span class="opt-t">${m.label}</span><span class="opt-d">${m.help}</span></label>`).join('') + `</fieldset>`;
+    ikBody.innerHTML = h;
+    for (const m of MODS) document.getElementById('ik-mod-' + m.id).addEventListener('change', ev => {
+      P.mods[m.id] = ev.target.checked; modsTouched = true;
+      if (m.id === 'physical' && P.mods.physical) P.mods.upfront = true;
+      if (m.id === 'upfront' && !P.mods.upfront) P.mods.physical = false;
+      for (const k of MODS) document.getElementById('ik-mod-' + k.id).checked = !!P.mods[k.id];
+      renderProgress(); save();
+    });
+  } else if (s.id === 'review') {
+    h = head;
+    for (const st of steps) {
+      if (st.id === 'welcome' || st.id === 'review') continue;
+      let lines = '';
+      if (st.id === 'type') lines = `<div class="line"><span>Product type</span><b>${TEMPLATES[P.type].name}</b></div>`;
+      else if (st.id === 'mods') { const on = MODS.filter(m => P.mods[m.id]); lines = on.length ? on.map(m => `<div class="line"><span>${m.label}</span><b>Yes</b></div>`).join('') : `<div class="line"><span>Monthly subscription only</span><b>Yes</b></div>`; }
+      else lines = stepFields(st).map(f => `<div class="line"><span>${labelOf(f)}${answered.has(f.id) ? '' : '<span class="tag">assumed</span>'}</span><b>${showVal(f, P[f.id])}</b></div>`).join('');
+      h += `<div class="rev"><div class="rev-h"><h3>${st.title}</h3><button type="button" class="link-btn" data-go="${st.id}" aria-label="Edit ${st.title}">Edit</button></div>${lines}</div>`;
+    }
+    ikBody.innerHTML = h;
+    ikBody.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { step = activeSteps().findIndex(x => x.id === b.dataset.go); save(); renderIntake(true); }));
+  } else {
+    h = head + stepFields(s).map(f => {
+      const ns = unsure.has(f.id);
+      return `<div class="q" id="q-${f.id}">
+        <label class="q-l" for="ik-${f.id}">${QUESTION[f.id] || labelOf(f)}</label>
+        <p class="q-h" id="qh-${f.id}">${esc(f.help)}</p>
+        <div class="q-row">
+          <div class="num q-num">${f.pre ? `<span>${f.pre}</span>` : ''}<input type="number" id="ik-${f.id}" step="any" min="0" inputmode="decimal" value="${ns ? typical(f.id) : P[f.id]}" aria-describedby="qh-${f.id} qe-${f.id}"${ns ? ' disabled' : ''}>${f.suf ? `<span>${f.suf}</span>` : ''}</div>
+          <label class="toggle"><input type="checkbox" id="ns-${f.id}"${ns ? ' checked' : ''}> Not sure, use a typical value</label>
+        </div>
+        <p class="q-err" id="qe-${f.id}" role="alert" hidden></p>
+      </div>`;
+    }).join('');
+    ikBody.innerHTML = h;
+    for (const f of stepFields(s)) {
+      const inp = document.getElementById('ik-' + f.id), box = document.getElementById('ns-' + f.id);
+      inp.addEventListener('input', () => { setErr(f, ''); const v = parseFloat(inp.value); if (okVal(f, v)) { P[f.id] = v; save(); } });
+      box.addEventListener('change', () => {
+        if (box.checked) { unsure.add(f.id); answered.delete(f.id); P[f.id] = typical(f.id); inp.value = P[f.id]; setErr(f, ''); }
+        else unsure.delete(f.id);
+        inp.disabled = box.checked; save();
+        if (!box.checked) inp.focus();
+      });
+    }
+  }
+  if (focus) { const t = ikBody.querySelector('h2'); if (t) t.focus({ preventScroll: true }); document.getElementById('intake').scrollIntoView({ block: 'start' }); }
+}
+const okVal = (f, v) => isFinite(v) && v >= f.min && v <= f.max;
+function setErr(f, msg) {
+  const e = document.getElementById('qe-' + f.id);
+  e.textContent = msg; e.hidden = !msg;
+  document.getElementById('q-' + f.id).classList.toggle('bad', !!msg);
+}
+// Returns false and shows inline errors if any answer on this step is missing or out of range.
+function commitStep(s) {
+  let first = null;
+  for (const f of stepFields(s)) {
+    if (unsure.has(f.id)) continue;
+    const inp = document.getElementById('ik-' + f.id), v = parseFloat(inp.value);
+    if (!okVal(f, v)) { setErr(f, `Enter a number from ${showVal(f, f.min)} to ${showVal(f, f.max)}, or tick “Not sure”.`); first = first || inp; continue; }
+    P[f.id] = v; answered.add(f.id);
+  }
+  if (first) { first.focus(); return false; }
+  return true;
+}
+function applyView() {
+  document.getElementById('intake').hidden = view !== 'intake';
+  document.getElementById('app').hidden = view !== 'results';
+  document.getElementById('results-bar').hidden = view !== 'results';
+}
+function showResults() {
+  // Anything asked in the intake but not answered is flagged as assumed.
+  assumed = new Set();
+  if (!currentId) for (const s of activeSteps()) for (const f of stepFields(s)) if (!answered.has(f.id)) assumed.add(f.id);
+  view = 'results'; applyView(); syncInputs(); changed(true);
+  window.scrollTo(0, 0);
+}
+document.getElementById('ik-form').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const s = activeSteps()[step];
+  if (s.id === 'review') { showResults(); return; }
+  if (s.fields && !commitStep(s)) return;
+  step++; save(); renderIntake(true);
+});
+document.getElementById('ik-back').addEventListener('click', () => { step = Math.max(0, step - 1); save(); renderIntake(true); });
+document.getElementById('ik-skip').addEventListener('click', showResults);
+document.getElementById('restart').addEventListener('click', () => { view = 'intake'; step = 1; applyView(); save(); renderIntake(true); });
+
 // Paula's contact or booking page; the header link stays hidden until this is set.
 const WORK_WITH_ME_URL = '';
 if (WORK_WITH_ME_URL) { const a = document.getElementById('cta'); a.href = WORK_WITH_ME_URL; a.hidden = false; }
 
 applyExplain();
+applyView();
+if (view === 'intake') renderIntake();
 syncInputs();
 recompute();
 initScenarios();
