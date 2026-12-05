@@ -275,7 +275,6 @@ th:first-child { font-family: var(--font-mono); }
 .q-row { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 2px; }
 .q-num { height: 40px; width: 200px; max-width: 100%; }
 .q-num input { font-size: 16px; }
-.q-typ { font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--ink-subtle); }
 .q.bad .q-num { border-color: var(--red-700); }
 .q-err { font-size: 14px; line-height: 20px; color: var(--red-700); }
 .ik-nav { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
@@ -1846,7 +1845,6 @@ const QUESTION = {
 const fieldById = id => FIELDS.find(f => f.id === id);
 const activeSteps = () => INTAKE_STEPS.filter(s => !s.when || s.when(P));
 const stepFields = s => (s.fields || []).map(fieldById).filter(shown);
-const typical = id => templateDefaults(P.type)[id];
 const showVal = (f, v) => `${f.pre || ''}${Number(v).toLocaleString('en-US')}${f.suf ? (/^[a-z]{2,}/i.test(f.suf) ? ' ' : '') + f.suf : ''}`;
 
 const ikBody = document.getElementById('ik-body');
@@ -1898,13 +1896,12 @@ function renderIntake(focus) {
     ikBody.innerHTML = h;
     ikBody.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { step = activeSteps().findIndex(x => x.id === b.dataset.go); save(); renderIntake(true); }));
   } else {
-    // Each box starts at the typical value for this product type. Leaving it as it is keeps that estimate.
+    // Each box starts at this product type's starting value. Leaving it as it is keeps that estimate.
     h = head + stepFields(s).map(f => `<div class="q" id="q-${f.id}">
         <label class="q-l" for="ik-${f.id}">${typeof QUESTION[f.id] === 'function' ? QUESTION[f.id](P) : QUESTION[f.id] || labelOf(f)}</label>
         <p class="q-h" id="qh-${f.id}">${esc(f.help)}</p>
         <div class="q-row">
-          <div class="num q-num">${f.pre ? `<span>${f.pre}</span>` : ''}<input type="number" id="ik-${f.id}" step="any" min="0" inputmode="decimal" value="${P[f.id]}" aria-describedby="qh-${f.id} qt-${f.id} qe-${f.id}">${f.suf ? `<span>${f.suf}</span>` : ''}</div>
-          <span class="q-typ" id="qt-${f.id}">Typical: ${showVal(f, typical(f.id))}</span>
+          <div class="num q-num">${f.pre ? `<span>${f.pre}</span>` : ''}<input type="number" id="ik-${f.id}" step="any" min="0" inputmode="decimal" value="${P[f.id]}" aria-describedby="qh-${f.id} qe-${f.id}">${f.suf ? `<span>${f.suf}</span>` : ''}</div>
         </div>
         <p class="q-err" id="qe-${f.id}" role="alert" hidden></p>
       </div>`).join('');
