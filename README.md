@@ -45,3 +45,9 @@ bootstrap-calculator/index.html the calculator: markup, styles and model in one 
 ```
 
 A new tool goes in its own folder with its own `index.html`. Do not rename a tool's folder once it is public: shared links include the full address and would stop working.
+
+## Licence
+
+Copyright © 2026 Paula Griffin.
+
+This is free software: you can redistribute it and modify it under the terms of the [GNU Affero General Public License, version 3](LICENSE). It comes with no warranty. If you run a modified version where other people can use it, the licence requires you to offer them its source.
