@@ -286,8 +286,8 @@ th:first-child { font-family: var(--font-mono); }
 .rev:last-child { border-bottom: 0; padding-bottom: 0; }
 .rev-h { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .rev-h h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
-.tag, .f.assumed label::after { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--sun-100); color: var(--sun-900); margin-left: 8px; white-space: nowrap; }
-.f.assumed label::after { content: "assumed"; display: inline-block; margin-left: 6px; }
+.tag, .f.is-default label::after { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--sun-100); color: var(--sun-900); margin-left: 8px; white-space: nowrap; }
+.f.is-default label::after { content: "default"; display: inline-block; margin-left: 6px; }
 .results-bar { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; align-items: baseline; font-size: 14px; line-height: 22px; color: var(--ink-muted); margin-bottom: -16px; }
 .results-bar .acts { display: flex; gap: 8px 16px; flex-wrap: wrap; }
 #to-inputs { display: none; }
@@ -897,7 +897,7 @@ let explain = true;
 // Intake: first-time visitors answer questions before seeing results.
 let view = 'intake';
 let step = 0;
-let answered = new Set(), assumed = new Set();
+let answered = new Set();
 let modsTouched = false;
 try {
   const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
@@ -907,7 +907,7 @@ try {
     const ik = s.ik && typeof s.ik === 'object' ? s.ik : {};
     const ids = a => new Set(Array.isArray(a) ? a.filter(id => FIELDS.some(f => f.id === id)) : []);
     step = Number.isInteger(ik.step) ? ik.step : 0;
-    answered = ids(ik.answered); assumed = ids(ik.assumed);
+    answered = ids(ik.answered);
     modsTouched = !!ik.modsTouched;
   }
 } catch (_) {}
@@ -941,11 +941,11 @@ function shareUrl() {
 const toolUrl = () => location.href.split('#')[0];
 function useLink(p) {
   P = p; fromLink = true; view = 'results'; currentId = ''; notes = ''; step = 0;
-  answered = new Set(); assumed = new Set(); modsTouched = false;
+  answered = new Set(); modsTouched = false;
 }
 { const linked = readLink(); if (linked) useLink(linked); }
-const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify({ p: P, cur: currentId, notes, view, ik: { step, answered: [...answered], assumed: [...assumed], modsTouched } })); } catch (_) {} };
-const clearIntake = () => { answered.clear(); assumed.clear(); modsTouched = false; };
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify({ p: P, cur: currentId, notes, view, ik: { step, answered: [...answered], modsTouched } })); } catch (_) {} };
+const clearIntake = () => { answered.clear(); modsTouched = false; };
 
 // ---------- formatting ----------
 const MINUS = '−';
@@ -969,6 +969,9 @@ const monthLabel = m => `Month ${m} · Yr ${Math.ceil(m / 12)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const labelOf = f => typeof f.label === 'function' ? f.label(P) : f.label;
 const shown = f => (!f.mod || P.mods[f.mod]) && (!f.when || f.when(P));
+// An input still at the starting value for this product type is tagged "default" wherever it is listed:
+// the rail, the "Check your answers" step and every export. It goes by the value, so it holds for shared links and saved scenarios too.
+const atDefault = f => P[f.id] === templateDefaults(P.type)[f.id];
 
 // ---------- build rail ----------
 const toSlider = (f, v) => f.log ? Math.log10(Math.max(f.min, v)) : v;
@@ -1031,8 +1034,8 @@ for (const g of GROUPS) {
       ${f.help ? `<p class="xp small">${esc(f.help)}</p>` : ''}`;
     sec.appendChild(w);
     const n = w.querySelector('input[type=number]'), r = w.querySelector('input[type=range]');
-    n.addEventListener('input', () => { const v = parseFloat(n.value); if (isFinite(v) && v >= 0) { P[f.id] = v; r.value = toSlider(f, v); assumed.delete(f.id); answered.add(f.id); changed(); } });
-    r.addEventListener('input', () => { const v = fromSlider(f, parseFloat(r.value)); P[f.id] = v; n.value = v; assumed.delete(f.id); answered.add(f.id); changed(); });
+    n.addEventListener('input', () => { const v = parseFloat(n.value); if (isFinite(v) && v >= 0) { P[f.id] = v; r.value = toSlider(f, v); answered.add(f.id); changed(); } });
+    r.addEventListener('input', () => { const v = fromSlider(f, parseFloat(r.value)); P[f.id] = v; n.value = v; answered.add(f.id); changed(); });
   }
   groupsEl.appendChild(sec);
 }
@@ -1094,13 +1097,9 @@ function renderScenarioUI() {
   scenDel.hidden = !cur || !store;
   const state = n ? `${n} change${n > 1 ? 's' : ''} from ${cur ? 'saved' : 'defaults'}` : (cur ? 'Saved' : 'Defaults');
   scenStatus.textContent = flashMsg || `${state} · ${storeNote}`;
-  let na = 0;
-  for (const f of FIELDS) {
-    const on = assumed.has(f.id) && shown(f);
-    if (on) na++;
-    document.getElementById('f-' + f.id).classList.toggle('assumed', on);
-  }
-  document.getElementById('assumed-note').textContent = (fromLink ? 'These numbers came from a shared link. ' : '') + (na ? `${na} input${na > 1 ? 's use' : ' uses'} a typical value, marked “assumed” below. Change any input and the charts update.` : 'Change any input and the charts update.');
+  const live = FIELDS.filter(shown), nd = live.filter(atDefault).length;
+  for (const f of FIELDS) document.getElementById('f-' + f.id).classList.toggle('is-default', shown(f) && atDefault(f));
+  document.getElementById('assumed-note').textContent = (fromLink ? 'These numbers came from a shared link. ' : '') + (nd ? `${nd} of ${live.length} inputs are unchanged, marked “default” below. ` : '') + 'Change any input and the charts update.';
 }
 function flash(msg) {
   flashMsg = msg; renderScenarioUI();
@@ -1850,14 +1849,16 @@ const PAGE_TITLE = document.title;
 // The printed copy and the downloaded report list the settings the way the "Check your answers" step does,
 // then every remaining input in one short paragraph.
 function renderPrintInputs() {
-  const groups = reviewGroups(f => assumed.has(f.id));
+  const groups = reviewGroups();
   const asked = new Set(activeSteps().flatMap(st => stepFields(st).map(f => f.id)));
   const rest = FIELDS.filter(f => shown(f) && !asked.has(f.id));
-  const anyAssumed = groups.some(g => g.lines.some(l => l[2]));
+  const anyDefault = groups.some(g => g.lines.some(l => l[2]));
+  const item = f => `${labelOf(f)} <span>${showVal(f, P[f.id])}</span>`, restSet = rest.filter(f => !atDefault(f)), restDef = rest.filter(atDefault);
   let h = `<div class="section-head"><h2>The numbers behind this</h2>${scenarioName() ? `<p>${esc(scenarioName())}</p>` : ''}</div>`;
   h += `<div class="pi-grid">${groups.map(g => `<div class="pi-grp"><h3>${g.title}</h3>${g.lines.map(revLine).join('')}</div>`).join('')}</div>`;
-  if (rest.length) h += `<p class="pi-rest"><b>Other settings:</b> ${rest.map(f => `${labelOf(f)} <span>${showVal(f, P[f.id])}</span>`).join(' · ')}</p>`;
-  if (anyAssumed) h += `<p class="pi-rest"><span class="tag" style="margin-left:0">assumed</span> marks a starting value that was left as it was.</p>`;
+  if (restSet.length) h += `<p class="pi-rest"><b>Other settings, changed:</b> ${restSet.map(item).join(' · ')}</p>`;
+  if (restDef.length) h += `<p class="pi-rest"><b>Other settings, at their defaults:</b> ${restDef.map(item).join(' · ')}</p>`;
+  if (anyDefault) h += `<p class="pi-rest"><span class="tag" style="margin-left:0">default</span> marks a starting value for this product type that was not changed.</p>`;
   if (notes.trim()) h += `<p class="pi-notes">${esc(notes)}</p>`;
   h += `<p class="made-with">Made with the Bootstrap calculator at ${esc(toolUrl())}. <a href="${esc(shareUrl())}">Open it with these numbers</a> to change them.</p>`;
   document.getElementById('print-inputs').innerHTML = h;
@@ -1974,8 +1975,8 @@ function resultsCsv() {
   L.push([], ['Assumptions'], ['Product type', TEMPLATES[P.type].name]);
   const on = MODS.filter(m => M[m.id]).map(m => m.label);
   if (on.length) L.push(['Includes', on.join('; ')]);
-  L.push(['Group', 'Input', 'Value', 'Unit']);
-  for (const [title, fs] of inputGroups()) for (const f of fs) L.push([title, labelOf(f), P[f.id], f.suf === 'k' ? 'thousands' : (f.pre || '') + (f.suf || '')]);
+  L.push(['Group', 'Input', 'Value', 'Unit', 'Unchanged from default']);
+  for (const [title, fs] of inputGroups()) for (const f of fs) L.push([title, labelOf(f), P[f.id], f.suf === 'k' ? 'thousands' : (f.pre || '') + (f.suf || ''), atDefault(f) ? 'yes' : 'no']);
   if (notes.trim()) L.push([], ['Notes', typed(notes.trim())]);
   L.push([], ['A rough model with no guarantees. Check assumptions independently before you invest.']);
   // The leading mark tells Excel the file is UTF-8.
@@ -2082,16 +2083,16 @@ const stepFields = s => (s.fields || []).map(fieldById).filter(shown);
 const showVal = (f, v) => `${f.pre || ''}${Number(v).toLocaleString('en-US')}${f.suf ? (/^[a-z]{2,}/i.test(f.suf) ? ' ' : '') + f.suf : ''}`;
 
 // What was chosen, grouped the way the questions were asked. The "Check your answers" step and the printed copy both show this.
-function reviewGroups(isAssumed) {
+function reviewGroups() {
   return activeSteps().filter(st => st.id !== 'review').map(st => {
     let lines;
     if (st.id === 'type') lines = [['Product type', TEMPLATES[P.type].name, false, true]];
     else if (st.id === 'mods') { const on = MODS.filter(m => P.mods[m.id]); lines = on.length ? on.map(m => [m.label, 'Yes', false, true]) : [['Monthly subscription only', 'Yes', false, true]]; }
-    else lines = stepFields(st).map(f => [labelOf(f), showVal(f, P[f.id]), isAssumed(f)]);
+    else lines = stepFields(st).map(f => [labelOf(f), showVal(f, P[f.id]), atDefault(f)]);
     return { id: st.id, title: st.title, lines };
   });
 }
-const revLine = ([k, v, tag, text]) => `<div class="line"><span>${k}${tag ? '<span class="tag">assumed</span>' : ''}</span><b${text ? ' class="txt"' : ''}>${v}</b></div>`;
+const revLine = ([k, v, tag, text]) => `<div class="line"><span>${k}${tag ? '<span class="tag">default</span>' : ''}</span><b${text ? ' class="txt"' : ''}>${v}</b></div>`;
 
 const ikBody = document.getElementById('ik-body');
 function renderProgress() {
@@ -2131,7 +2132,7 @@ function renderIntake(focus) {
     });
   } else if (s.id === 'review') {
     h = head;
-    for (const g of reviewGroups(f => !answered.has(f.id))) h += `<div class="rev"><div class="rev-h"><h3>${g.title}</h3><button type="button" class="link-btn" data-go="${g.id}" aria-label="Edit ${g.title}">Edit</button></div>${g.lines.map(revLine).join('')}</div>`;
+    for (const g of reviewGroups()) h += `<div class="rev"><div class="rev-h"><h3>${g.title}</h3><button type="button" class="link-btn" data-go="${g.id}" aria-label="Edit ${g.title}">Edit</button></div>${g.lines.map(revLine).join('')}</div>`;
     ikBody.innerHTML = h;
     ikBody.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { step = activeSteps().findIndex(x => x.id === b.dataset.go); save(); renderIntake(true); }));
   } else {
@@ -2147,7 +2148,7 @@ function renderIntake(focus) {
     ikBody.innerHTML = h;
     for (const f of stepFields(s)) {
       const inp = document.getElementById('ik-' + f.id);
-      // Only a value the visitor typed counts as their answer; untouched estimates stay marked "assumed".
+      // Only a value the visitor typed counts as their answer, which a change of product type keeps.
       inp.addEventListener('input', () => { setErr(f, ''); const v = parseFloat(inp.value); if (okVal(f, v)) { P[f.id] = v; answered.add(f.id); save(); } });
     }
   }
@@ -2177,9 +2178,6 @@ function applyView() {
   applySumbar();
 }
 function showResults() {
-  // Anything asked in the intake but not answered is flagged as assumed.
-  assumed = new Set();
-  if (!currentId) for (const s of activeSteps()) for (const f of stepFields(s)) if (!answered.has(f.id)) assumed.add(f.id);
   view = 'results'; applyView(); syncInputs(); changed(true);
   // On a phone the intro fills the first screen, so land on the answer itself.
   if (narrow.matches) document.getElementById('results-bar').scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
