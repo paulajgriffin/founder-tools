@@ -293,13 +293,23 @@ th:first-child { font-family: var(--font-mono); }
 #to-inputs { display: none; }
 
 /* ---------- Share ---------- */
-.share { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border-top: 1px solid var(--line); padding-top: 16px; }
-.share .eyebrow { flex: 1 0 100%; }
-.share .eyebrow + .btn ~ .eyebrow { margin-top: 8px; }
-.share .btn { height: 36px; padding: 0 14px; font-size: 14px; }
-.share-note { flex: 1 0 100%; font-size: 13px; line-height: 18px; color: var(--ink-subtle); }
-.share-status { font-size: 14px; line-height: 20px; color: var(--jade-800); font-weight: 600; }
-.share-link { flex: 1 0 100%; height: 36px; padding: 0 10px; border-radius: var(--radius-md); border: 1px solid var(--line-field); font-family: var(--font-mono); font-size: 13px; min-width: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ov-top { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; justify-content: space-between; }
+.ov-top .verdict { flex: 1 1 400px; min-width: 0; }
+.share { position: relative; display: flex; gap: 8px; align-items: center; }
+.btn-accent { background: var(--orange-700); color: var(--on-dark); gap: 6px; }
+.btn-accent:hover { filter: brightness(.92); }
+.btn-accent svg { width: 16px; height: 16px; flex: none; }
+.btn-accent[aria-expanded="true"] svg { transform: rotate(180deg); }
+.btn-accent-outline { background: var(--surface); border-color: var(--orange-700); color: var(--orange-700); min-width: 116px; }
+.btn-accent-outline:hover { background: color-mix(in srgb, var(--orange-500) 10%, var(--surface)); }
+.menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 6; width: 290px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--line-field); border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0, 0, 0, .12); padding: 6px; display: grid; gap: 2px; }
+.menu[hidden] { display: none; }
+.menu button { display: grid; gap: 2px; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-family: var(--font-sans); color: var(--ink); }
+.menu button:hover, .menu button:focus-visible { background: var(--surface-alt); }
+.menu b { font-size: 15px; line-height: 20px; font-weight: 600; }
+.menu span { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.share-link { width: 100%; height: 36px; padding: 0 10px; border-radius: var(--radius-md); border: 1px solid var(--line-field); font-family: var(--font-mono); font-size: 13px; min-width: 0; }
 /* The list of inputs that goes with a printed or downloaded result. */
 .inputs-card { display: grid; gap: 12px; padding: 24px; }
 .pi-grid { columns: 3; column-gap: 32px; }
@@ -342,10 +352,11 @@ th:first-child { font-family: var(--font-mono); }
    see the paper as a narrow screen, so the ones that matter are restated here. */
 @page { margin: 12mm; }
 @media print {
-  .pg-header__cta-link, .results-bar, .rail, .sumbar, .intake, .share, .seg, .tip, .screen-only { display: none !important; }
+  .pg-header__cta-link, .results-bar, .rail, .sumbar, .intake, .share, .share-link, .seg, .tip, .screen-only { display: none !important; }
   body { zoom: 0.75; }
   .print-only { display: grid; }
-  p.print-only { display: block; }
+  p.print-only, h1.print-only { display: block; }
+  .intro:not(.named) #print-name, .intro.named #page-q { display: none; }
   .pg-header { padding: 0 0 10px; }
   .page, .page.has-sumbar { padding: 14px 0 0; gap: 14px; max-width: none; grid-template-columns: minmax(0, 1fr); }
   .intro { gap: 4px; max-width: none; }
@@ -403,7 +414,8 @@ th:first-child { font-family: var(--font-mono); }
 <div class="page">
   <div class="intro">
     <p class="eyebrow">Startup viability model</p>
-    <h1>Can you bootstrap your company?</h1>
+    <h1 class="print-only" id="print-name"></h1>
+    <h1 id="page-q">Can you bootstrap your company?</h1>
     <p class="screen-only">Put in your best guesses about price, costs and growth. You’ll see how much of your own money the business needs before it pays for itself, whether you can get there without investors, and which guesses matter most.</p>
     <p class="print-only" id="print-meta"></p>
     <p class="disclaimer"><b>This is a rough model with no guarantees.</b> Check assumptions independently before you invest.</p>
@@ -433,20 +445,21 @@ th:first-child { font-family: var(--font-mono); }
 <div class="app" id="app" hidden>
   <main class="main">
     <section class="card overview" aria-label="Funding and payback">
-      <div class="verdict" id="verdict" aria-live="polite"></div>
-      <div class="kpis" id="kpis"></div>
-      <div class="share" aria-label="Share or save this result">
-        <p class="eyebrow">Share this result</p>
-        <button type="button" class="btn btn-secondary" id="sh-link">Copy link</button>
-        <button type="button" class="btn btn-secondary" id="sh-text">Copy summary</button>
-        <p class="eyebrow">Save a copy</p>
-        <button type="button" class="btn btn-secondary" id="sh-html">Download report</button>
-        <button type="button" class="btn btn-secondary" id="sh-csv">Download spreadsheet</button>
-        <button type="button" class="btn btn-secondary" id="sh-print">Print or save as PDF</button>
-        <span class="share-status" id="sh-status" role="status"></span>
-        <input type="text" class="share-link" id="sh-url" readonly aria-label="Link to this result" hidden>
-        <p class="share-note">The link opens this page with your numbers filled in, so anyone you send it to can see them. The report is a web page that opens in any browser. The spreadsheet is a CSV file with every month’s figures. Every copy carries the link back here. Scenario names and notes go in the copies you save, not in the link.</p>
+      <div class="ov-top">
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+        <div class="share" role="group" aria-label="Share or export this result">
+          <button type="button" class="btn btn-accent-outline" id="sh-link">Copy link</button>
+          <button type="button" class="btn btn-accent" id="sh-export" aria-haspopup="menu" aria-expanded="false" aria-controls="sh-menu">Export<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="menu" id="sh-menu" role="menu" aria-labelledby="sh-export" hidden>
+            <button type="button" role="menuitem" tabindex="-1" id="sh-print"><b>PDF</b><span>Opens the print dialog, where you can save as PDF</span></button>
+            <button type="button" role="menuitem" tabindex="-1" id="sh-csv"><b>CSV</b><span>A spreadsheet with every month’s figures</span></button>
+            <button type="button" role="menuitem" tabindex="-1" id="sh-html"><b>HTML report</b><span>A web page that opens in any browser</span></button>
+          </div>
+          <span class="sr-only" id="sh-status" role="status"></span>
+        </div>
       </div>
+      <input type="text" class="share-link" id="sh-url" readonly aria-label="Link to this result" hidden>
+      <div class="kpis" id="kpis"></div>
       <div class="mx" id="mx-overview"></div>
     </section>
 
@@ -1831,17 +1844,9 @@ async function copyText(text) {
 }
 // The inputs that are in play, grouped the way the rail groups them.
 const inputGroups = () => GROUPS.map(g => [g.title, FIELDS.filter(f => f.g === g.id && shown(f))]).filter(([, fs]) => fs.length);
-function summaryText() {
-  const L = [`Startup viability model: ${TEMPLATES[P.type].name}`, '', `${VERDICT.chip}. ${VERDICT.h}.`, VERDICT.sub, ''];
-  for (const [k, v, s] of TILES) L.push(`${k}: ${v} (${s})`);
-  L.push('', 'Assumptions');
-  const on = MODS.filter(m => P.mods[m.id]).map(m => m.label);
-  if (on.length) L.push(`Includes: ${on.join(', ')}`);
-  for (const [title, fs] of inputGroups()) L.push(`${title}: ${fs.map(f => `${labelOf(f)} ${showVal(f, P[f.id])}`).join('; ')}`);
-  L.push('', `Open the model with these numbers: ${shareUrl()}`, '', 'A rough model with no guarantees. Check assumptions independently before you invest.');
-  return L.join('\n');
-}
-const resultsFor = () => { const cur = currentScenario(); return TEMPLATES[P.type].name + (cur ? ' · ' + cur.name : ''); };
+// What the visitor has called this set of numbers: the name in the scenario box, saved or not. Exports lead with it.
+const scenarioName = () => scenName.value.trim();
+const PAGE_TITLE = document.title;
 // The printed copy and the downloaded report list the settings the way the "Check your answers" step does,
 // then every remaining input in one short paragraph.
 function renderPrintInputs() {
@@ -1849,7 +1854,7 @@ function renderPrintInputs() {
   const asked = new Set(activeSteps().flatMap(st => stepFields(st).map(f => f.id)));
   const rest = FIELDS.filter(f => shown(f) && !asked.has(f.id));
   const anyAssumed = groups.some(g => g.lines.some(l => l[2]));
-  let h = `<div class="section-head"><h2>The numbers behind this</h2>${currentScenario() ? `<p>${esc(currentScenario().name)}</p>` : ''}</div>`;
+  let h = `<div class="section-head"><h2>The numbers behind this</h2>${scenarioName() ? `<p>${esc(scenarioName())}</p>` : ''}</div>`;
   h += `<div class="pi-grid">${groups.map(g => `<div class="pi-grp"><h3>${g.title}</h3>${g.lines.map(revLine).join('')}</div>`).join('')}</div>`;
   if (rest.length) h += `<p class="pi-rest"><b>Other settings:</b> ${rest.map(f => `${labelOf(f)} <span>${showVal(f, P[f.id])}</span>`).join(' · ')}</p>`;
   if (anyAssumed) h += `<p class="pi-rest"><span class="tag" style="margin-left:0">assumed</span> marks a starting value that was left as it was.</p>`;
@@ -1860,7 +1865,12 @@ function renderPrintInputs() {
 // Before printing: fill in the settings and the "results for" line, and redraw the charts for the printed page, where all six sit two across.
 function preparePrint() {
   renderPrintInputs();
-  document.getElementById('print-meta').textContent = `Results for ${resultsFor()}, printed on ${today()}.`;
+  const name = scenarioName();
+  document.querySelector('.intro').classList.toggle('named', !!name);
+  document.getElementById('print-name').textContent = name;
+  document.getElementById('print-meta').textContent = `${name ? 'Can you bootstrap your company? ' : ''}Results for ${TEMPLATES[P.type].name}, printed on ${today()}.`;
+  // Browsers suggest the page title as the PDF's file name.
+  document.title = name ? `${name} · Bootstrap calculator` : PAGE_TITLE;
   for (const c of charts) c.host.innerHTML = chartSvg(c, 450, 200).svg;
 }
 
@@ -1871,19 +1881,20 @@ function download(name, text, type) {
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+// A named scenario leads the file name; otherwise the product type follows the tool's name.
 function fileBase() {
-  const cur = currentScenario();
-  const slug = (cur ? cur.name : TEMPLATES[P.type].name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-  return 'bootstrap-calculator' + (slug ? '-' + slug : '');
+  const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  const name = slug(scenarioName());
+  return name ? name + '-bootstrap-calculator' : 'bootstrap-calculator-' + slug(TEMPLATES[P.type].name);
 }
 const today = () => new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
 // The results as they stand, as one self-contained page: no script, charts drawn in, link back at top and bottom.
 function reportHtml() {
   renderPrintInputs();
-  const cur = currentScenario(), url = esc(shareUrl());
+  const name = scenarioName(), type = esc(TEMPLATES[P.type].name), url = esc(shareUrl());
   const main = document.querySelector('.main').cloneNode(true);
-  main.querySelectorAll('.share, .seg, .tip').forEach(e => e.remove());
+  main.querySelectorAll('.share, .share-link, .seg, .tip').forEach(e => e.remove());
   main.querySelectorAll('[aria-live]').forEach(e => e.removeAttribute('aria-live'));
   main.querySelector('#print-inputs').classList.remove('print-only');
   main.querySelectorAll('.xp').forEach(e => { if (e.textContent.includes(' Hover any chart to see exact numbers.')) e.textContent = e.textContent.replace(' Hover any chart to see exact numbers.', ''); });
@@ -1895,13 +1906,12 @@ function reportHtml() {
   }
   const css = document.querySelector('style').textContent;
   const fonts = [...document.querySelectorAll('link[rel="preconnect"], link[rel="stylesheet"]')].map(l => l.outerHTML).join('\n');
-  const what = `${esc(TEMPLATES[P.type].name)}${cur ? ' · ' + esc(cur.name) : ''}`;
   return `<!DOCTYPE html>
 <html lang="en" class="${esc(document.documentElement.className)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bootstrap calculator results: ${what}</title>
+<title>${name ? esc(name) + ' · Bootstrap calculator results' : 'Bootstrap calculator results: ' + type}</title>
 ${fonts}
 <style>${css}
 .page { max-width: 960px; grid-template-columns: minmax(0, 1fr); }
@@ -1920,8 +1930,8 @@ ${fonts}
 <div class="page">
   <div class="intro">
     <p class="eyebrow">Startup viability model · saved results</p>
-    <h1>Can you bootstrap your company?</h1>
-    <p>Results for ${what}, saved on ${today()}. <a class="report-link" href="${url}">Open the calculator with these numbers</a> to change them.</p>
+    <h1>${name ? esc(name) : 'Can you bootstrap your company?'}</h1>
+    <p>${name ? 'Can you bootstrap your company? ' : ''}Results for ${type}, saved on ${today()}. <a class="report-link" href="${url}">Open the calculator with these numbers</a> to change them.</p>
     <p class="disclaimer"><b>This is a rough model with no guarantees.</b> Check assumptions independently before you invest.</p>
   </div>
   <main class="main">${main.innerHTML}</main>
@@ -1933,7 +1943,7 @@ ${fonts}
 
 // One row per month, plain numbers, with the link back and the inputs alongside.
 function resultsCsv() {
-  const M = P.mods, ads = !!M.ads, up = !!M.upfront, phys = up && !!M.physical, cur = currentScenario();
+  const M = P.mods, ads = !!M.ads, up = !!M.upfront, phys = up && !!M.physical, name = scenarioName();
   const r2 = v => Math.round(v * 100) / 100, r0 = v => Math.round(v);
   // Text someone typed must not be read as a formula by a spreadsheet.
   const typed = t => /^[=+\-@\t\r]/.test(t) ? "'" + t : t;
@@ -1955,8 +1965,7 @@ function resultsCsv() {
     ['Team', r => r2(r.payroll)], ['Other costs', r => r2(r.overhead)],
     ['Net profit', r => r2(r.net)], ['Cash flow', r => r2(r.cashFlow)], ['Cumulative cash', r => r2(r.cum)],
   ];
-  const L = [['Bootstrap calculator results', TEMPLATES[P.type].name]];
-  if (cur) L.push(['Scenario', typed(cur.name)]);
+  const L = name ? [[typed(name)], ['Bootstrap calculator results', TEMPLATES[P.type].name]] : [['Bootstrap calculator results', TEMPLATES[P.type].name]];
   L.push(['Saved on', today()], ['Open the calculator with these numbers', shareUrl()], ['Result', `${VERDICT.chip}. ${VERDICT.h}.`], []);
   L.push(cols.map(c => c[0]));
   for (const r of R.rows) L.push(cols.map(c => c[1](r)));
@@ -1972,19 +1981,53 @@ function resultsCsv() {
   // The leading mark tells Excel the file is UTF-8.
   return '\ufeff' + L.map(row => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }
-document.getElementById('sh-link').addEventListener('click', async () => {
+const shLink = document.getElementById('sh-link');
+let linkTimer = 0;
+shLink.addEventListener('click', async () => {
   const url = shareUrl();
-  if (await copyText(url)) { shSay('Link copied'); return; }
-  shUrl.hidden = false; shUrl.value = url; shUrl.focus(); shUrl.select(); shSay('Copy the link below');
+  if (await copyText(url)) {
+    shLink.textContent = 'Link copied'; shSay('Link copied. Anyone you send it to can see these numbers.');
+    clearTimeout(linkTimer); linkTimer = setTimeout(() => { shLink.textContent = 'Copy link'; }, 2500);
+    return;
+  }
+  shUrl.hidden = false; shUrl.value = url; shUrl.focus(); shUrl.select(); shSay('Couldn’t copy for you. The link is selected below, ready to copy.');
 });
-document.getElementById('sh-text').addEventListener('click', async () => {
-  shSay(await copyText(summaryText()) ? 'Summary copied' : 'Couldn’t copy here. Use Print or save as PDF instead.');
+
+// Export menu: PDF goes through the print dialog, the other two download a file.
+const shExport = document.getElementById('sh-export'), shMenu = document.getElementById('sh-menu');
+const menuItems = () => [...shMenu.querySelectorAll('[role="menuitem"]')];
+function openMenu(last) {
+  shMenu.hidden = false; shExport.setAttribute('aria-expanded', 'true');
+  // Opens under the button's right edge, or its left edge when that would run off the results column.
+  const toLeft = shExport.getBoundingClientRect().right - shMenu.offsetWidth < document.querySelector('.main').getBoundingClientRect().left;
+  shMenu.style.left = toLeft ? '0' : 'auto'; shMenu.style.right = toLeft ? 'auto' : '0';
+  const it = menuItems(); it[last ? it.length - 1 : 0].focus();
+}
+function closeMenu(refocus) {
+  if (shMenu.hidden) return;
+  shMenu.hidden = true; shExport.setAttribute('aria-expanded', 'false');
+  if (refocus) shExport.focus();
+}
+shExport.addEventListener('click', () => { if (shMenu.hidden) openMenu(); else closeMenu(); });
+shExport.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openMenu(e.key === 'ArrowUp'); } });
+shMenu.addEventListener('keydown', e => {
+  const it = menuItems(), i = it.indexOf(document.activeElement), go = n => { e.preventDefault(); it[(n + it.length) % it.length].focus(); };
+  if (e.key === 'ArrowDown') go(i + 1);
+  else if (e.key === 'ArrowUp') go(i - 1);
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(it.length - 1);
+  else if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
+  else if (e.key === 'Tab') closeMenu();
 });
-document.getElementById('sh-print').addEventListener('click', () => { preparePrint(); window.print(); });
-document.getElementById('sh-html').addEventListener('click', () => { download(fileBase() + '.html', reportHtml(), 'text/html;charset=utf-8'); shSay('Report downloaded'); });
-document.getElementById('sh-csv').addEventListener('click', () => { download(fileBase() + '.csv', resultsCsv(), 'text/csv;charset=utf-8'); shSay('Spreadsheet downloaded'); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#sh-menu, #sh-export')) closeMenu(); });
+const EXPORTS = {
+  'sh-print': () => { preparePrint(); window.print(); },
+  'sh-csv': () => { download(fileBase() + '.csv', resultsCsv(), 'text/csv;charset=utf-8'); shSay('Spreadsheet downloaded'); },
+  'sh-html': () => { download(fileBase() + '.html', reportHtml(), 'text/html;charset=utf-8'); shSay('Report downloaded'); },
+};
+shMenu.addEventListener('click', e => { const b = e.target.closest('[role="menuitem"]'); if (!b) return; closeMenu(true); EXPORTS[b.id](); });
 window.addEventListener('beforeprint', preparePrint);
-window.addEventListener('afterprint', () => { charts.forEach(renderChart); paintHover(); });
+window.addEventListener('afterprint', () => { document.title = PAGE_TITLE; charts.forEach(renderChart); paintHover(); });
 // Pasting another shared link into the same tab changes only the fragment, so the page does not reload.
 window.addEventListener('hashchange', () => {
   const linked = readLink(); if (!linked) return;
