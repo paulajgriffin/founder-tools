@@ -1,5 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Startup Viability Model</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Can you bootstrap your company? Put in your best guesses about price, costs and growth, and see how much of your own money the business needs before it pays for itself.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Can you bootstrap your company?">
+<meta property="og:description" content="A free startup viability model. Put in your best guesses about price, costs and growth, and see how much of your own money the business needs before it pays for itself.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 28 28'%3E%3Cpath fill='%235c8a6e' d='M2 30V28a4 4 0 0 1 8 0V30z'/%3E%3Cpath fill='%2396d6ef' d='M12 30V20a4 4 0 0 1 8 0V30z'/%3E%3Cpath fill='%23f0743e' d='M22 30V6a4 4 0 0 1 8 0V30z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
@@ -44,7 +54,23 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .no-xp .xp { display: none !important; }
-body { background: var(--surface); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 26px; -webkit-font-smoothing: antialiased; }
+.mx { display: none; }
+.show-math .mx { display: grid; gap: 10px; background: var(--surface-alt); border-radius: var(--radius-md); padding: 14px 16px; min-width: 0; }
+.mx-block { display: grid; gap: 6px; min-width: 0; }
+.mx-block + .mx-block { border-top: 1px solid var(--line); padding-top: 10px; }
+.mx-h { font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-subtle); }
+.mx-eq { overflow-x: auto; overflow-y: hidden; padding: 2px 0; scrollbar-width: thin; }
+.mx math { math-style: normal; font-size: 17px; color: var(--ink); }
+.mx mtext { font-family: var(--font-sans); }
+.mx-where { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 2px 0 0; font-size: 13px; line-height: 20px; color: var(--ink-muted); }
+.mx-where dt { white-space: nowrap; }
+.mx-where dt math { font-size: 15px; }
+.mx-where dd { margin: 0; }
+.mx-note { font-size: 13px; line-height: 18px; color: var(--ink-subtle); }
+.lifecycle > .mx { margin-top: 4px; }
+.show-math .note .mx { background: none; padding: 8px 0 0; }
+.note .mx math { font-size: 15px; }
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 26px; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-family: var(--font-sans); text-wrap: balance; margin: 0; color: var(--ink); }
 p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -69,7 +95,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .intro h1 { font-size: 44px; line-height: 50px; font-weight: 700; letter-spacing: -0.025em; }
 @media (max-width: 720px) { .intro h1 { font-size: 32px; line-height: 40px; letter-spacing: -0.015em; } }
 .intro p { font-size: 18px; line-height: 30px; color: var(--ink-muted); }
+.intro p.disclaimer, .disclaimer { font-size: 14px; line-height: 22px; color: var(--ink-muted); }
+.disclaimer b { color: var(--ink); font-weight: 600; }
+.page-foot { max-width: 680px; }
+/* Results come first in the markup; on wide screens the inputs sit in a rail to their left. */
 .app { display: grid; grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); gap: 24px; }
+.rail { grid-column: 1; grid-row: 1; }
+.main { grid-column: 2; grid-row: 1; }
 @media (max-width: 960px) { .app { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Rail ---------- */
@@ -148,6 +180,10 @@ input[type="range"] { width: 100%; accent-color: var(--ink); margin: 0; }
 .kpi .v { font-family: var(--font-mono); font-size: 28px; line-height: 34px; font-weight: 500; letter-spacing: -0.02em; color: var(--ink); }
 .kpi.lead .v { font-size: 40px; line-height: 44px; }
 .kpi .s { font-size: 14px; line-height: 20px; color: var(--sky-800); }
+.kpi .s.crit { color: var(--red-700); font-weight: 600; }
+.kpi.crit { background: var(--red-100); }
+.kpi.crit .k, .kpi.crit .v, .kpi.crit .s { color: var(--red-700); }
+.overview.crit { border-color: var(--red-700); box-shadow: inset 4px 0 0 var(--red-700); }
 .kpi .xp { font-size: 13px; color: var(--sky-800); line-height: 18px; margin-top: 4px; }
 
 .lifecycle { padding: 24px; display: grid; gap: 16px; }
@@ -252,7 +288,62 @@ th:first-child { font-family: var(--font-mono); }
 .tag, .f.assumed label::after { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--sun-100); color: var(--sun-900); margin-left: 8px; white-space: nowrap; }
 .f.assumed label::after { content: "assumed"; display: inline-block; margin-left: 6px; }
 .results-bar { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; align-items: baseline; font-size: 14px; line-height: 22px; color: var(--ink-muted); margin-bottom: -16px; }
+.results-bar .acts { display: flex; gap: 8px 16px; flex-wrap: wrap; }
+#to-inputs { display: none; }
+
+/* ---------- Share ---------- */
+.share { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border-top: 1px solid var(--line); padding-top: 16px; }
+.share .eyebrow { flex: 1 0 100%; }
+.share .btn { height: 36px; padding: 0 14px; font-size: 14px; }
+.share-note { flex: 1 0 100%; font-size: 13px; line-height: 18px; color: var(--ink-subtle); }
+.share-status { font-size: 14px; line-height: 20px; color: var(--jade-800); font-weight: 600; }
+.share-link { flex: 1 0 100%; height: 36px; padding: 0 10px; border-radius: var(--radius-md); border: 1px solid var(--line-field); font-family: var(--font-mono); font-size: 13px; min-width: 0; }
+.print-only { display: none; }
+
+/* ---------- Phones and narrow windows: the answer comes first, inputs after ---------- */
+.sumbar { display: none; }
+@media (max-width: 960px) {
+  .rail, .main { grid-column: auto; grid-row: auto; }
+  #to-inputs { display: inline; }
+  .num input { font-size: 16px; } /* below 16px, iOS zooms the page on focus */
+  .f { grid-template-columns: minmax(0, 1fr) 124px; gap: 4px 12px; margin-top: 6px; }
+  .f label { grid-column: 1 / -1; }
+  .f input[type="range"] { height: 32px; }
+  .f .num { height: 40px; }
+  .page.has-sumbar { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .sumbar { display: flex; align-items: center; gap: 8px 12px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line-field); padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .sumbar .sb-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .sumbar .chip { font-size: 13px; line-height: 18px; padding: 2px 10px 2px 6px; max-width: 100%; }
+  .sumbar .chip svg { width: 16px; height: 16px; }
+  .sumbar .sb-kv { font-size: 13px; line-height: 18px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sumbar .sb-kv b { font-family: var(--font-mono); font-weight: 500; color: var(--ink); }
+  .sumbar .btn { height: 40px; padding: 0 12px; font-size: 14px; }
+}
+
+/* ---------- Print: the answer and the numbers behind it, no controls ---------- */
+@media print {
+  .pg-header__cta-link, .results-bar, .rail, .sumbar, .intake, .share, .seg, .tip { display: none !important; }
+  .page { padding: 0; gap: 16px; max-width: none; grid-template-columns: minmax(0, 1fr); }
+  .app { display: block; }
+  .main { display: block; }
+  .main > * { margin-bottom: 16px; }
+  .card, .kpi, .note, .tor-row, tr { break-inside: avoid; }
+  .charts { display: block; }
+  .chart-card { margin-bottom: 16px; }
+  .plot svg { height: auto; }
+  .table-wrap { overflow: visible; }
+  th { font-size: 10px; letter-spacing: 0; padding: 6px 4px; white-space: normal; vertical-align: bottom; }
+  td { font-size: 11px; padding: 6px 4px; }
+  .print-only { display: grid; gap: 12px; padding: 24px; }
+  .print-only h2 { font-size: 24px; line-height: 32px; font-weight: 600; }
+  .pi-grid { columns: 2; column-gap: 32px; }
+  .pi-grp { break-inside: avoid; margin-bottom: 12px; display: grid; gap: 2px; }
+  .pi-notes { font-size: 14px; line-height: 22px; color: var(--ink-muted); white-space: pre-wrap; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 </style>
+</head>
+<body>
 
 <header class="pg-header">
   <span class="pg-header__brand"><span class="pg-wordmark"><svg class="pg-logomark" viewBox="2 2 28 28" aria-hidden="true" focusable="false"><path fill="#5c8a6e" d="M2 30V28a4 4 0 0 1 8 0V30z"/><path fill="#96d6ef" d="M12 30V20a4 4 0 0 1 8 0V30z"/><path fill="#f0743e" d="M22 30V6a4 4 0 0 1 8 0V30z"/></svg><span>Paula Griffin</span></span><span class="pg-header__context">Free founder tools</span></span>
@@ -264,6 +355,7 @@ th:first-child { font-family: var(--font-mono); }
     <p class="eyebrow">Startup viability model</p>
     <h1>Can you bootstrap your company?</h1>
     <p>Put in your best guesses about price, costs and growth. You’ll see how much of your own money the business needs before it pays for itself, whether you can get there without investors, and which guesses matter most.</p>
+    <p class="disclaimer"><b>This is a rough model with no guarantees.</b> Check assumptions independently before you invest.</p>
   </div>
 
   <section class="card intake" id="intake" aria-label="Questions about your business" hidden>
@@ -284,46 +376,27 @@ th:first-child { font-family: var(--font-mono); }
 
   <div class="results-bar" id="results-bar" hidden>
     <span id="assumed-note" aria-live="polite"></span>
-    <button type="button" class="link-btn" id="restart">Restart questions</button>
+    <span class="acts"><button type="button" class="link-btn" id="to-inputs">Change your numbers</button><button type="button" class="link-btn" id="restart">Restart questions</button></span>
   </div>
 
 <div class="app" id="app" hidden>
-  <aside class="rail" aria-label="Model inputs">
-    <div class="rail-head">
-      <label class="toggle"><input type="checkbox" id="explain"> Show explanations</label>
-
-      <div class="stack">
-        <label for="scen" class="eyebrow">Scenario</label>
-        <select id="scen"></select>
-        <div class="scen-save">
-          <input type="text" id="scen-name" placeholder="Name this scenario" maxlength="60" aria-label="Scenario name" autocomplete="off">
-          <button type="button" class="btn-primary" id="scen-save" disabled>Save</button>
-        </div>
-        <textarea id="scen-notes" rows="2" maxlength="2000" placeholder="Notes: assumptions, sources, open questions" aria-label="Scenario notes"></textarea>
-        <div class="scen-foot"><span class="hint" id="scen-status" aria-live="polite"></span><button type="button" class="link-btn" id="scen-del" hidden>Delete</button></div>
-        <div class="scen-confirm" id="scen-confirm" hidden><span id="scen-confirm-text"></span><button type="button" class="btn-danger" id="scen-del-yes">Delete</button><button type="button" class="link-btn" id="scen-del-no">Cancel</button></div>
-        <p class="xp xp-box">Each scenario is one set of guesses about your business. Save several (cautious, likely, hopeful) and switch between them to see how much the answer depends on what you assume.</p>
-      </div>
-
-      <div class="stack">
-        <label for="ptype" class="eyebrow">Product type</label>
-        <select id="ptype"></select>
-        <p class="xp xp-box" id="ptype-desc"></p>
-      </div>
-
-      <div class="stack">
-        <span class="eyebrow">What the business includes</span>
-        <div class="mods" id="mods"></div>
-      </div>
-    </div>
-    <div id="groups"></div>
-  </aside>
-
   <main class="main">
     <section class="card overview" aria-label="Funding and payback">
       <div class="verdict" id="verdict" aria-live="polite"></div>
       <div class="kpis" id="kpis"></div>
+      <div class="share" aria-label="Share this result">
+        <p class="eyebrow">Share this result</p>
+        <button type="button" class="btn btn-secondary" id="sh-link">Copy link</button>
+        <button type="button" class="btn btn-secondary" id="sh-text">Copy summary</button>
+        <button type="button" class="btn btn-secondary" id="sh-print">Print or save as PDF</button>
+        <span class="share-status" id="sh-status" role="status"></span>
+        <input type="text" class="share-link" id="sh-url" readonly aria-label="Link to this result" hidden>
+        <p class="share-note">The link opens this page with your numbers filled in. Anyone you send it to can see them. Scenario names and notes are not included.</p>
+      </div>
+      <div class="mx" id="mx-overview"></div>
     </section>
+
+    <section class="card print-only" id="print-inputs" aria-hidden="true"></section>
 
     <section class="card lifecycle" id="lifecycle" aria-label="Customer lifecycle"></section>
 
@@ -332,26 +405,31 @@ th:first-child { font-family: var(--font-mono); }
         <figcaption><p class="eyebrow">Cumulative cash</p><h3 id="t-cash"></h3></figcaption>
         <p class="xp">All cash in minus all cash out since month 1. The lowest point is how much of your own money the business needs. Where the line climbs back above $0, the business has earned back everything it spent. If it dips below the red line, your own money runs out first and you would need outside funding.</p>
         <div class="plot" id="ch-cash"></div>
+        <div class="mx" id="mx-cash"></div>
       </figure>
       <figure class="card chart-card wide">
         <figcaption><p class="eyebrow">Monthly revenue, costs and profit</p><h3 id="t-pnl"></h3></figcaption>
         <p class="xp">Money earned and spent each month, counted when it is earned rather than when the cash arrives. Net profit is the gap between the two. Hover any chart to see exact numbers.</p>
         <div class="plot" id="ch-pnl"></div>
+        <div class="mx" id="mx-pnl"></div>
       </figure>
       <figure class="card chart-card">
         <figcaption><p class="eyebrow" id="e-subs">Active customers</p><h3 id="t-subs"></h3></figcaption>
         <p class="xp">Paying customers at each month's end: new sign-ups added, cancellations removed. The curve flattens where cancellations catch up with sign-ups, or as you near the market ceiling. With a free tier, free and paying users are shown separately.</p>
         <div class="plot" id="ch-subs"></div>
+        <div class="mx" id="mx-subs"></div>
       </figure>
       <figure class="card chart-card">
         <figcaption><p class="eyebrow" id="e-new">New customers per month</p><h3 id="t-new"></h3></figcaption>
         <p class="xp">Sign-ups ramp up along an S-curve after launch: slow at first, fastest in the middle, then leveling off. They slow again as the market fills up.</p>
         <div class="plot" id="ch-new"></div>
+        <div class="mx" id="mx-new"></div>
       </figure>
       <figure class="card chart-card">
         <figcaption><p class="eyebrow">Team size (FTE)</p><h3 id="t-fte"></h3></figcaption>
         <p class="xp">Full-time equivalents on payroll. Two half-time people count as 1 FTE. The team grows from the core team as more customers need support.</p>
         <div class="plot" id="ch-fte"></div>
+        <div class="mx" id="mx-fte"></div>
       </figure>
       <figure class="card chart-card">
         <figcaption><p class="eyebrow">Where each month's revenue goes</p><h3 id="t-mix"></h3></figcaption>
@@ -406,17 +484,56 @@ th:first-child { font-family: var(--font-mono); }
     <section class="card notes">
       <div class="section-head"><h2>How the model works</h2><p>Every input can be set to zero to switch that effect off.</p></div>
       <div class="notes-grid">
-        <div class="note"><h3>Month by month</h3><p>The model steps through each month: new customers sign up, some existing customers cancel, everyone left pays, and the business pays its team and costs. Cash builds up (or runs down) from there.</p></div>
-        <div class="note"><h3>Customer growth</h3><p>After launch, sign-ups rise along an S-curve from the launch rate to the full-speed rate, then slow as active customers approach the market ceiling. Acquisition cost rises along the way.</p></div>
-        <div class="note"><h3>Churn</h3><p>Customers cancel at a steady rate of 1 ÷ lifetime each month, plus optional extra churn in their first three months. Annual-plan customers can only cancel at renewal.</p></div>
-        <div class="note"><h3>Expansion</h3><p>With expansion on, each remaining customer's spend grows by the yearly rate, compounding monthly. Their cost to serve grows with it, since more usage costs more to deliver.</p></div>
-        <div class="note"><h3>Free and paying users</h3><p>With a free tier, each month's sign-ups split into paying customers and free users. Free users earn ad revenue, cost a little to serve, and leave sooner. Acquisition cost applies to every sign-up.</p></div>
-        <div class="note"><h3>Team</h3><p>A pre-launch team grows to a core team over a few months, then adds one FTE of support and operations per so-many customers. Fractional FTEs stand in for part-time hires and contractors.</p></div>
-        <div class="note"><h3>Cash versus profit</h3><p>Profit counts revenue and costs when earned. Cash counts annual plans when paid, physical inventory when ordered, and one-time launch costs in month 1. Cash needed is the lowest point of cumulative cash.</p></div>
+        <div class="note"><h3>Month by month</h3><p>The model steps through each month: new customers sign up, some existing customers cancel, everyone left pays, and the business pays its team and costs. Cash builds up (or runs down) from there.</p><div class="mx" data-note="month"></div></div>
+        <div class="note"><h3>Customer growth</h3><p>After launch, sign-ups rise along an S-curve from the launch rate to the full-speed rate, then slow as active customers approach the market ceiling. Acquisition cost rises along the way.</p><div class="mx" data-note="growth"></div></div>
+        <div class="note"><h3>Churn</h3><p>Customers cancel at a steady rate of 1 ÷ lifetime each month, plus optional extra churn in their first three months. Annual-plan customers can only cancel at renewal.</p><div class="mx" data-note="churn"></div></div>
+        <div class="note"><h3>Expansion</h3><p>With expansion on, each remaining customer's spend grows by the yearly rate, compounding monthly. Their cost to serve grows with it, since more usage costs more to deliver.</p><div class="mx" data-note="expansion"></div></div>
+        <div class="note"><h3>Free and paying users</h3><p>With a free tier, each month's sign-ups split into paying customers and free users. Free users earn ad revenue, cost a little to serve, and leave sooner. Acquisition cost applies to every sign-up.</p><div class="mx" data-note="free"></div></div>
+        <div class="note"><h3>Team</h3><p>A pre-launch team grows to a core team over a few months, then adds one FTE of support and operations per so-many customers. Fractional FTEs stand in for part-time hires and contractors.</p><div class="mx" data-note="team"></div></div>
+        <div class="note"><h3>Cash versus profit</h3><p>Profit counts revenue and costs when earned. Cash counts annual plans when paid, physical inventory when ordered, and one-time launch costs in month 1. Cash needed is the lowest point of cumulative cash.</p><div class="mx" data-note="cash"></div></div>
       </div>
     </section>
+
+    <p class="disclaimer page-foot"><b>Disclaimer:</b> This is a rough model and comes with no guarantees. Its results are only as good as the guesses you put in, and real businesses are messier than any spreadsheet. Always check assumptions independently, and get professional advice, before you invest money.</p>
   </main>
+
+  <aside class="rail" aria-label="Model inputs">
+    <div class="rail-head">
+      <label class="toggle"><input type="checkbox" id="explain"> Show explanations</label>
+      <label class="toggle"><input type="checkbox" id="showmath"> Show the math</label>
+
+      <div class="stack">
+        <label for="scen" class="eyebrow">Scenario</label>
+        <select id="scen"></select>
+        <div class="scen-save">
+          <input type="text" id="scen-name" placeholder="Name this scenario" maxlength="60" aria-label="Scenario name" autocomplete="off">
+          <button type="button" class="btn-primary" id="scen-save" disabled>Save</button>
+        </div>
+        <textarea id="scen-notes" rows="2" maxlength="2000" placeholder="Notes: assumptions, sources, open questions" aria-label="Scenario notes"></textarea>
+        <div class="scen-foot"><span class="hint" id="scen-status" aria-live="polite"></span><button type="button" class="link-btn" id="scen-del" hidden>Delete</button></div>
+        <div class="scen-confirm" id="scen-confirm" hidden><span id="scen-confirm-text"></span><button type="button" class="btn-danger" id="scen-del-yes">Delete</button><button type="button" class="link-btn" id="scen-del-no">Cancel</button></div>
+        <p class="xp xp-box">Each scenario is one set of guesses about your business. Save several (cautious, likely, hopeful) and switch between them to see how much the answer depends on what you assume. Scenarios are saved in this browser only; nothing you type is sent anywhere.</p>
+      </div>
+
+      <div class="stack">
+        <label for="ptype" class="eyebrow">Product type</label>
+        <select id="ptype"></select>
+        <p class="xp xp-box" id="ptype-desc"></p>
+      </div>
+
+      <div class="stack">
+        <span class="eyebrow">What the business includes</span>
+        <div class="mods" id="mods"></div>
+      </div>
+    </div>
+    <div id="groups"></div>
+  </aside>
 </div>
+</div>
+
+<div class="sumbar" id="sumbar" role="region" aria-label="Result summary" hidden>
+  <div class="sb-text"><span class="chip" id="sb-chip"></span><span class="sb-kv" id="sb-kv"></span></div>
+  <button type="button" class="btn btn-secondary" id="sb-jump">Change numbers</button>
 </div>
 
 <script>
@@ -523,7 +640,12 @@ function simulate(p) {
   }
   const end = rows[rows.length - 1];
   const breakeven = lastNeg === null ? launch + 1 : (lastNeg < H ? lastNeg + 1 : null);
-  return { rows, launch, minCum, minMonth, breakeven, payback, end, funding: Math.max(0, -minCum), ceiling };
+  // Still losing money at the end: the cash line has no bottom, so "cash needed" is open-ended.
+  const sinking = end.net <= 0;
+  const yearAgo = rows[Math.max(0, rows.length - 13)];
+  const worsening = sinking && end.net < yearAgo.net;
+  const outRow = p.funding > 0 ? rows.find(r => r.cum < -p.funding) : null;
+  return { rows, launch, minCum, minMonth, breakeven, payback, end, funding: Math.max(0, -minCum), ceiling, sinking, worsening, runOut: outRow ? outRow.m : null };
 }
 
 function unitEconomics(p) {
@@ -723,6 +845,37 @@ try {
   }
 } catch (_) {}
 try { explain = localStorage.getItem('svm-explain') !== '0'; } catch (_) {}
+
+// A shared link carries the inputs in the URL fragment, which browsers never send to a server.
+let fromLink = false;
+function readLink() {
+  const h = location.hash.replace(/^#/, '');
+  if (!/(^|&)type=/.test(h)) return null;
+  try {
+    const q = new URLSearchParams(h), inp = { type: q.get('type'), mods: {} };
+    if (!TEMPLATES[inp.type]) return null;
+    const on = (q.get('mods') || '').split('.');
+    for (const m of MODS) inp.mods[m.id] = on.includes(m.id);
+    for (const f of FIELDS) {
+      const raw = q.get(f.id), v = Number(raw);
+      if (raw === null || raw === '' || !isFinite(v) || v < 0) continue;
+      inp[f.id] = f.id === 'horizon' ? Math.min(f.max, Math.max(f.min, Math.round(v))) : v;
+    }
+    return normalize(inp);
+  } catch (_) { return null; }
+}
+function shareUrl() {
+  const q = new URLSearchParams();
+  q.set('type', P.type);
+  q.set('mods', MODS.filter(m => P.mods[m.id]).map(m => m.id).join('.'));
+  for (const f of FIELDS) if (shown(f)) q.set(f.id, String(P[f.id]));
+  return location.href.split('#')[0] + '#' + q.toString();
+}
+function useLink(p) {
+  P = p; fromLink = true; view = 'results'; currentId = ''; notes = ''; step = 0;
+  answered = new Set(); unsure = new Set(); assumed = new Set(); modsTouched = false;
+}
+{ const linked = readLink(); if (linked) useLink(linked); }
 const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify({ p: P, cur: currentId, notes, view, ik: { step, answered: [...answered], unsure: [...unsure], assumed: [...assumed], modsTouched } })); } catch (_) {} };
 const clearIntake = () => { answered.clear(); unsure.clear(); assumed.clear(); modsTouched = false; };
 
@@ -759,6 +912,11 @@ function fromSlider(f, x) {
 const explainBox = document.getElementById('explain');
 function applyExplain() { document.documentElement.classList.toggle('no-xp', !explain); explainBox.checked = explain; }
 explainBox.addEventListener('change', () => { explain = explainBox.checked; try { localStorage.setItem('svm-explain', explain ? '1' : '0'); } catch (_) {} applyExplain(); });
+let showMath = false;
+try { showMath = localStorage.getItem('svm-math') === '1'; } catch (_) {}
+const mathBox = document.getElementById('showmath');
+function applyMath() { document.documentElement.classList.toggle('show-math', showMath); mathBox.checked = showMath; if (showMath && R) renderMath(); }
+mathBox.addEventListener('change', () => { showMath = mathBox.checked; try { localStorage.setItem('svm-math', showMath ? '1' : '0'); } catch (_) {} applyMath(); });
 
 const scenSel = document.getElementById('scen');
 const scenName = document.getElementById('scen-name');
@@ -832,13 +990,12 @@ function syncInputs() {
 }
 
 // ---------- saved scenarios ----------
-// Shared artifact database when available; this browser's storage otherwise.
+// Kept in this browser's storage only: each visitor sees their own scenarios and nothing is sent anywhere.
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 let scenarios = [];
 let scenLoaded = false;
 let store = null;
-let canWrite = true;
-let storeNote = 'loading saved scenarios…';
+let storeNote = 'saved in this browser';
 let flashMsg = '', flashTimer = 0;
 
 const currentScenario = () => scenarios.find(s => s.id === currentId);
@@ -865,8 +1022,8 @@ function renderScenarioUI() {
   const typed = scenName.value.trim();
   const match = typed && scenarios.find(s => s.name.toLowerCase() === typed.toLowerCase());
   scenSave.textContent = match ? 'Update' : 'Save';
-  scenSave.disabled = !store || !canWrite;
-  scenDel.hidden = !cur || !canWrite || !store;
+  scenSave.disabled = !store;
+  scenDel.hidden = !cur || !store;
   const state = n ? `${n} change${n > 1 ? 's' : ''} from ${cur ? 'saved' : 'defaults'}` : (cur ? 'Saved' : 'Defaults');
   scenStatus.textContent = flashMsg || `${state} · ${storeNote}`;
   let na = 0;
@@ -875,7 +1032,7 @@ function renderScenarioUI() {
     if (on) na++;
     document.getElementById('f-' + f.id).classList.toggle('assumed', on);
   }
-  document.getElementById('assumed-note').textContent = na ? `${na} input${na > 1 ? 's use' : ' uses'} a typical value, marked “assumed” below. Change any input and the charts update.` : 'Change any input and the charts update.';
+  document.getElementById('assumed-note').textContent = (fromLink ? 'These numbers came from a shared link. ' : '') + (na ? `${na} input${na > 1 ? 's use' : ' uses'} a typical value, marked “assumed” below. Change any input and the charts update.` : 'Change any input and the charts update.');
 }
 function flash(msg) {
   flashMsg = msg; renderScenarioUI();
@@ -897,21 +1054,18 @@ scenNotes.addEventListener('input', () => { notes = scenNotes.value; save(); ren
 scenSave.addEventListener('click', async () => {
   const name = scenName.value.trim();
   if (!name) { scenName.focus(); flash('Name the scenario first.'); return; }
-  if (!store || !canWrite) return;
+  if (!store) return;
   const existing = scenarios.find(s => s.name.toLowerCase() === name.toLowerCase());
   scenSave.disabled = true;
   try {
     const id = await store.save(existing ? existing.id : null, { name, inputs: pickInputs(), notes, savedAt: new Date().toISOString() });
     currentId = id; save();
     flash(existing ? `Updated “${name}”` : `Saved “${name}”`);
-  } catch (e) {
-    if (e && e.code === 'invalid_argument') { canWrite = false; storeNote = 'view only'; flash('You can load scenarios here but not save them.'); }
-    else flash(e && e.code === 'quota_exceeded' ? 'Storage is full. Delete a scenario, then save again.' : 'Couldn’t save. Try again in a moment.');
-  }
+  } catch (_) { flash('Couldn’t save. Try again in a moment.'); }
 });
 scenDel.addEventListener('click', () => {
   const s = currentScenario(); if (!s) return;
-  document.getElementById('scen-confirm-text').textContent = `Delete “${s.name}” for everyone?`;
+  document.getElementById('scen-confirm-text').textContent = `Delete “${s.name}”? This can’t be undone.`;
   scenConfirm.hidden = false;
 });
 document.getElementById('scen-del-no').addEventListener('click', () => { scenConfirm.hidden = true; });
@@ -936,32 +1090,13 @@ function localStore() {
   };
 }
 
-async function initScenarios() {
-  let db = null, user = null;
-  if (window.claude && typeof window.claude.use === 'function') {
-    try { [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (_) {}
-  }
-  if (!db) { store = localStore(); storeNote = 'saved in this browser'; renderScenarioUI(); return; }
-  if (user && typeof user.can === 'function') { try { if ((await user.can('data.write')) === false) canWrite = false; } catch (_) {} }
-  const sharedNote = () => canWrite ? 'shared with everyone on this page' : 'view only';
-  const col = db.collection('scenarios');
-  store = {
-    async save(id, body) { const ref = id ? col.doc(id) : col.doc(); await ref.set(body); return ref.id; },
-    async remove(id) { await col.doc(id).delete(); },
-  };
-  const timer = setTimeout(() => { if (!scenLoaded) { storeNote = 'saved scenarios can’t be reached yet'; renderScenarioUI(); } }, 10000);
-  col.onSnapshot(snap => {
-    scenarios = snap.docs.filter(d => d.exists).map(d => { const b = d.data() || {}; return { id: d.id, name: String(b.name || 'Untitled'), inputs: b.inputs, notes: typeof b.notes === 'string' ? b.notes : '', savedAt: b.savedAt }; }).sort(byName);
-    if (!snap.metadata.fromCache) { scenLoaded = true; clearTimeout(timer); storeNote = sharedNote(); }
-    renderScenarioUI();
-  }, () => { clearTimeout(timer); scenLoaded = true; storeNote = 'saved scenarios are unavailable right now'; renderScenarioUI(); });
-  renderScenarioUI();
-}
+function initScenarios() { store = localStore(); renderScenarioUI(); }
 
 // ---------- charts ----------
 const charts = [];
 let hoverIdx = null, activeChart = null;
 let R = null, U = null;
+let VERDICT = null, TILES = [];
 
 function niceTicks(min, max, count) {
   if (min === max) { max = min + 1; }
@@ -1106,8 +1241,10 @@ function renderTitles() {
   const H = R.rows.length, end = R.end, ads = !!P.mods.ads;
   const set = (id, t) => { document.getElementById(id).textContent = t; };
   set('t-cash', R.payback ? `Cash bottoms out at ${money(R.minCum)} in month ${R.minMonth}, then it’s all earned back by month ${R.payback}.`
-    : R.minMonth ? `Cash bottoms out at ${money(R.minCum)} and is still ${money(end.cum)} at month ${H}.` : 'Cash never drops below zero.');
-  set('t-pnl', R.breakeven ? `Revenue passes costs for good in month ${R.breakeven}.` : `Costs are still higher than revenue at month ${H}.`);
+    : R.sinking && end.cum < 0 ? `Cash never bottoms out. It ${R.worsening ? 'falls faster every year' : 'keeps falling'}, to ${money(end.cum)} by month ${H}, and is still losing ${money(-end.net)} a month.`
+    : R.minMonth && R.minMonth < H ? `Cash bottoms out at ${money(R.minCum)} in month ${R.minMonth} and has only climbed back to ${money(end.cum)} by month ${H}.`
+    : R.minMonth ? `Cash is at its lowest, ${money(R.minCum)}, at month ${H}.` : 'Cash never drops below zero.');
+  set('t-pnl', R.breakeven ? `Revenue passes costs for good in month ${R.breakeven}.` : `Costs are still higher than revenue at month ${H}${R.worsening ? ', and the gap is widening' : ''}.`);
   set('e-subs', ads ? 'Active users' : 'Active customers');
   set('t-subs', ads ? `${num(end.active + end.free)} active users by month ${H}, ${num(end.active)} of them paying.` : `${num(end.active)} paying customers by month ${H}.`);
   let pk = 0, pkM = 0; R.rows.forEach(r => { if (r.newU > pk) { pk = r.newU; pkM = r.m; } });
@@ -1132,14 +1269,20 @@ function renderVerdict() {
   let k, chip, h, sub;
   const own = money(P.funding), need = money(R.funding);
   const covered = R.funding <= P.funding, gap = money(Math.abs(P.funding - R.funding));
+  const hole = end.cum < 0;
+  const runOut = R.runOut ? ` Your ${own} runs out in month ${R.runOut}.` : '';
+  const bottomless = hole
+    ? `There is no low point to plan for: cash is ${money(end.cum)} at month ${H} and still falling ${money(-end.net)} a month${R.worsening ? ', faster than a year earlier' : ''}.${runOut} Putting in more money only delays when it runs out; it does not fix it.`
+    : `Cash is still above zero at month ${H}, but it shrinks by ${money(-end.net)} every month${R.worsening ? ', faster than a year earlier' : ''}.`;
   if (U.activeMargin <= 0) {
-    k = 'crit'; chip = 'Can’t bootstrap';
+    k = 'crit'; chip = 'Not viable';
     h = P.mods.ads ? 'The average user loses money each month' : 'Every customer loses money each month';
-    sub = P.mods.ads ? `After serving costs, the average active user costs ${money(-U.activeMargin, 2)} a month more than they bring in. More users make this worse; raise ad revenue or the share who pay first.` : `After fees and the cost to serve them, each customer costs ${money(-U.margin, 2)} a month more than they pay. More customers make this worse; raise the price or lower the cost to serve first.`;
+    sub = (P.mods.ads ? `After serving costs, the average active user costs ${money(-U.activeMargin, 2)} a month more than they bring in. More users make this worse; raise ad revenue or the share who pay first.` : `After fees and the cost to serve them, each customer costs ${money(-U.margin, 2)} a month more than they pay. More customers make this worse; raise the price or lower the cost to serve first.`) + ' ' + bottomless;
   } else if (end.net <= 0) {
-    k = 'crit'; chip = 'Can’t bootstrap yet';
-    h = `Still losing money at month ${H}`;
-    sub = `Monthly costs exceed revenue by ${money(-end.net)} at the end of the time frame, so it does not pay for itself in this time frame, however much you put in. More customers, a higher price, or a smaller team would change this.`;
+    k = 'crit'; chip = 'Not viable';
+    h = hole ? `${money(-end.cum).replace(MINUS, '')} in the hole by month ${H}, ${R.worsening ? 'and the losses keep growing' : `and still losing ${money(-end.net)} a month`}`
+      : `Losing ${money(-end.net)} a month by month ${H}`;
+    sub = `${bottomless} More customers, a higher price, or a smaller team would change this.`;
   } else if (R.funding === 0) {
     k = 'good'; chip = 'You can bootstrap this';
     h = 'Yes, it pays its own way from the start';
@@ -1154,6 +1297,8 @@ function renderVerdict() {
     sub = `That is ${gap} more than you can put in, with cash at its lowest in month ${R.minMonth}. To bootstrap, close the gap with a smaller team, later hires, or a lower acquisition cost. Otherwise it needs investors or a loan. Profitable every month from month ${R.breakeven}.`;
   }
   document.getElementById('verdict').innerHTML = `<span class="chip ${k}">${ICON[k]}${chip}</span><h2>${h}</h2><p>${sub}</p>`;
+  document.querySelector('.overview').classList.toggle('crit', k === 'crit');
+  VERDICT = { k, chip, h, sub };
 }
 
 function renderKpis() {
@@ -1162,16 +1307,19 @@ function renderKpis() {
   const arr = (end.subRev + (ads ? end.adRev : 0)) * 12;
   const fundCls = P.funding > 0 ? (R.funding <= P.funding ? 'good' : 'crit') : '';
   const fundSub = P.funding > 0 ? (R.funding <= P.funding ? `Covered by your ${money(P.funding)}` : `${money(R.funding - P.funding)} more than your ${money(P.funding)}`) : (R.minMonth ? `Lowest cash, month ${R.minMonth}` : 'Cash never goes negative');
+  const sink = R.sinking && end.cum < 0;
   const tiles = [
-    ['Cash needed', money(R.funding), fundSub, fundCls, 'The deepest your cash goes before revenue catches up. To bootstrap, you need at least this much of your own money, plus a buffer for surprises.', 'lead'],
-    ['Cash payback', R.payback ? `Month ${R.payback}` : 'Not reached', R.payback ? `Year ${Math.ceil(R.payback / 12)}` : `Cash ${money(end.cum)} at month ${H}`, '', 'When everything the business has spent has been earned back.'],
-    ['Profitable every month from', R.breakeven ? `Month ${R.breakeven}` : 'Not reached', R.breakeven ? `Year ${Math.ceil(R.breakeven / 12)}` : `Within ${H} months`, '', 'From this month on, each month brings in more than it spends.'],
+    sink ? [`Cash lost by month ${H}`, money(-end.cum), `Still falling ${money(-end.net)} a month, no bottom in sight`, 'crit', 'Cash never reaches a low point in this time frame, so no amount of your own money is enough: more only delays when it runs out.', 'lead crit']
+      : ['Cash needed', money(R.funding), fundSub, fundCls, 'The deepest your cash goes before revenue catches up. To bootstrap, you need at least this much of your own money, plus a buffer for surprises.', 'lead'],
+    ['Cash payback', R.payback ? `Month ${R.payback}` : 'Not reached', R.payback ? `Year ${Math.ceil(R.payback / 12)}` : `Cash ${money(end.cum)} at month ${H}`, sink ? 'crit' : '', 'When everything the business has spent has been earned back.'],
+    ['Profitable every month from', R.breakeven ? `Month ${R.breakeven}` : 'Not reached', R.breakeven ? `Year ${Math.ceil(R.breakeven / 12)}` : R.sinking ? `Losses ${R.worsening ? 'still growing' : 'still running'} at month ${H}` : `Within ${H} months`, R.sinking ? 'crit' : '', 'From this month on, each month brings in more than it spends.'],
     ads ? [`Users at month ${H}`, num(end.active + end.free), `${num(end.active)} paying · ${num(end.free)} free`, '', 'Active free and paying users at the end of the time frame.']
         : [`Customers at month ${H}`, num(end.active), `${(end.active / (P.tam * 1000) * 100).toFixed(2)}% of potential customers`, '', 'Paying customers at the end of the time frame.'],
     ads ? [`Revenue run-rate at month ${H}`, money(arr), `${money(arr * P.arrMult)} valuation at ${P.arrMult}×`, '', 'The last month’s subscription and ad revenue × 12. Ad revenue swings with the ad market, so investors usually value it at a lower multiple than subscriptions.']
         : [`ARR at month ${H}`, money(arr), `${money(arr * P.arrMult)} valuation at ${P.arrMult}× ARR`, '', 'Annual recurring revenue: the last month’s subscription revenue × 12. Investors value subscription companies as a multiple of it.'],
     ['Annual profit run-rate', money(end.net * 12), `${end.revenue ? Math.round(end.net / end.revenue * 100) : 0}% net margin at month ${H}`, '', 'The last month’s profit × 12: what a full year at that pace would earn.'],
   ];
+  TILES = tiles;
   document.getElementById('kpis').innerHTML = tiles.map(([k, v, s, cls, x, lead]) => `<div class="kpi ${lead || ''}"><span class="k">${k}</span><span class="v">${v}</span><span class="s ${cls}">${s}</span><span class="xp">${x}</span></div>`).join('');
 }
 
@@ -1226,7 +1374,288 @@ function renderLifecycle() {
       <div class="stage"><span class="eyebrow">At signup</span><p class="xp">What it costs to win ${ads ? 'a user' : 'a customer'}, net of anything they pay up front. Usually negative: you spend first and earn it back over time.</p>${signup.join('')}</div>
       <div class="stage"><span class="eyebrow">Each month after</span><p class="xp">${ads ? 'A free user earns ad revenue and costs a little to serve. A paying user pays the subscription instead of seeing ads.' : 'What a customer contributes each month once fees and serving costs are paid. Gross margin is the share of their payment you keep.'}</p>${monthly.join('')}</div>
       <div class="stage"><span class="eyebrow">Over a lifetime</span><p class="xp">Whether winning ${ads ? 'a sign-up' : 'a customer'} pays off. An LTV : CAC of 3× or more is a healthy benchmark; below 1×, each one loses money.</p>${life.join('')}</div>
-    </div>`;
+    </div>
+    <div class="mx" id="mx-life"></div>`;
+}
+
+// ---------- the math (MathML, filled with this scenario's numbers) ----------
+const ME = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const mi = s => `<mi>${ME(s)}</mi>`;
+const mt = s => `<mtext>${ME(s).replace(/^ +| +$/g, m => '\u00a0'.repeat(m.length))}</mtext>`; // MathML drops edge spaces
+const mn = s => `<mn>${ME(s)}</mn>`;
+const mo = s => `<mo>${ME(s)}</mo>`;
+const MR = (...a) => `<mrow>${a.join('')}</mrow>`;
+const FR = (a, b) => `<mfrac>${MR(a)}${MR(b)}</mfrac>`;
+const SB = (a, b) => `<msub>${a}${MR(b)}</msub>`;
+const SP = (a, b) => `<msup>${a}${MR(b)}</msup>`;
+const PA = (...a) => MR(mo('('), ...a, mo(')'));
+const BK = (...a) => MR(mo('['), ...a, mo(']'));
+const SUMX = (lo, hi) => `<munderover><mo>∑</mo>${MR(lo)}${MR(hi)}</munderover>`;
+const mspace = () => '<mspace width="1em"></mspace>';
+const pct1 = v => (Math.round(v * 1000) / 10) + '%';
+const EQ = mo('='), PL = mo('+'), MI = mo('−'), TI = mo('×');
+// One expression written twice: once with names, once with this scenario's numbers.
+// terms: [sign, name, value]; the first term's sign is shown only if it is '−'.
+const lin = (terms, k) => MR(...terms.flatMap((t, i) => (i || t[0] === '−') ? [mo(t[0]), t[k]] : [t[k]]));
+const mxBlock = (title, eqs, where, note) => `<div class="mx-block"><p class="mx-h">${title}</p>` +
+  eqs.map(e => `<div class="mx-eq"><math>${e}</math></div>`).join('') +
+  (where && where.length ? `<dl class="mx-where">${where.map(([sym, d]) => `<dt><math>${sym}</math></dt><dd>${d}</dd>`).join('')}</dl>` : '') +
+  (note ? `<p class="mx-note">${note}</p>` : '') + '</div>';
+const setMx = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+
+function renderMath() {
+  if (!showMath || !R || !U) return;
+  const H = R.rows.length, end = R.end, M = P.mods || {}, ads = !!M.ads, rows = R.rows;
+  const physical = M.upfront && M.physical;
+  const $ = v => mn(money(v)), $2 = v => mn(money(v, 2));
+  const pc = v => mn((Math.round(v * 1000) / 10) + '%');
+  const dec = (v, d = 2) => mn(String(Math.round(v * 10 ** d) / 10 ** d));
+  const n = v => mn(num(v)), ni = v => mn(Math.round(v).toLocaleString('en-US'));
+  const t = mi('t'), sub = (a, b) => SB(mi(a), b);
+  const S_ = x => MR(mi('S'), PA(x));
+  const Sval = x => S(x);
+  const sigNote = MR(S_(mi('x')), EQ, FR(MR(mi('σ'), PA(mn('8'), mi('x'), MI, mn('4')), MI, mi('σ'), PA(MI, mn('4'))), MR(mi('σ'), PA(mn('4')), MI, mi('σ'), PA(MI, mn('4')))));
+
+  // ----- How the model works: the general formulas, no numbers -----
+  {
+    const t = mi('t'), a = mi('a'), sb = (x, y) => SB(mi(x), y), S_ = x => MR(mi('S'), PA(x));
+    const eqs = {
+      month: [MR(sb('N', t), EQ, SB(mt('revenue'), t), MI, SB(mt('costs'), t)), MR(sb('A', t), EQ, sb('A', MR(t, MI, mn('1'))), MI, sb('X', t), PL, mi('p'), sb('n', t))],
+      growth: [MR(sb('n', t), EQ, BK(SB(mi('n'), mn('0')), PL, PA(SB(mi('n'), mn('1')), MI, SB(mi('n'), mn('0'))), S_(FR(MR(t, MI, mi('ℓ'), MI, mn('1')), mi('R')))), PA(mn('1'), MI, FR(sb('A′', t), mi('K')))),
+        MR(sb('CAC', t), EQ, mt('CAC'), PA(mn('1'), PL, mi('u'), FR(sb('A′', t), mi('K'))))],
+      churn: [MR(mi('c'), EQ, FR(mn('1'), mt('lifetime')), mo(','), mspace(), S_(a), EQ, S_(MR(a, MI, mn('1'))), PA(mn('1'), MI, mi('c'))), MR(mi('E'), EQ, SUMX(MR(a, EQ, mn('0')), mo('∞')), S_(a))],
+      expansion: [MR(SB(mt('spend'), a), EQ, SB(mt('spend'), mn('0')), TI, SP(PA(mn('1'), PL, mi('x')), FR(a, mn('12'))))],
+      free: [MR(SB(mi('m'), mi('F')), EQ, FR(MR(mt('views'), TI, mt('eCPM')), mn('1000')), MI, SB(mi('s'), mi('F'))), MR(mt('LTV'), EQ, mi('p'), SB(mt('LTV'), mt('paid')), PL, PA(mn('1'), MI, mi('p')), SB(mi('m'), mi('F')), SB(mi('E'), mi('F')))],
+      team: [MR(sb('FTE', t), EQ, SB(mt('FTE'), mt('pre')), PL, PA(SB(mt('FTE'), mt('core')), MI, SB(mt('FTE'), mt('pre'))), S_(FR(MR(t, MI, mi('ℓ')), SB(mi('R'), mi('h')))), PL, FR(MR(sb('A', t), PL, sb('F', t)), mi('k')))],
+      cash: [MR(sb('C', t), EQ, SUMX(MR(mi('τ'), EQ, mn('1')), t), SB(mt('cash flow'), mi('τ'))), MR(mt('Cash needed'), EQ, mi('max'), PA(mn('0'), mo(','), MI, SB(mi('min'), t), sb('C', t)))],
+    };
+    document.querySelectorAll('[data-note]').forEach(el => { el.innerHTML = (eqs[el.dataset.note] || []).map(e => `<div class="mx-eq"><math>${e}</math></div>`).join(''); });
+  }
+
+  // ----- overview: cash needed, payback, profitable from, run-rates -----
+  {
+    const blocks = [];
+    const C = sub('C', t);
+    blocks.push(mxBlock('Cash needed', [
+      MR(mt('Cash needed'), EQ, mi('max'), PA(mn('0'), mo(','), MI, SB(mi('min'), t), C)),
+      MR(EQ, mi('max'), PA(mn('0'), mo(','), MI, PA($(R.minCum))), EQ, $(R.funding)),
+    ], [[C, `cumulative cash at the end of month t (see the cash chart below)${R.minMonth ? `; lowest in month ${R.minMonth}` : ''}`]],
+      R.sinking && end.cum < 0 ? `Cash is still falling at month ${H}, so this is a floor, not a final answer: a longer time frame would need more.` : ''));
+    blocks.push(mxBlock('Cash payback and profitability', [
+      MR(mt('Cash payback'), EQ, SB(mi('min'), t), mo('{'), t, mo(':'), MR(sub('C', t), mo('≥'), mn('0')), mt(' after cash has gone negative'), mo('}'), EQ, R.payback ? mt(`month ${R.payback}`) : mt('not reached')),
+      MR(mt('Profitable from'), EQ, mn('1'), PL, SB(mi('max'), t), mo('{'), t, mo(':'), MR(sub('N', t), mo('<'), mn('0')), mo('}'), EQ, R.breakeven ? mt(`month ${R.breakeven}`) : mt('not reached')),
+    ], [[sub('N', t), 'net profit in month t (revenue minus costs, counted when earned)']]));
+    const subAd = end.subRev + (ads ? end.adRev : 0), arr = subAd * 12;
+    const arrTerms = [['', mt('subscriptions'), $(end.subRev)]]; if (ads) arrTerms.push(['+', mt('ads'), $(end.adRev)]);
+    blocks.push(mxBlock(`Run-rates at month ${H}`, [
+      MR(mt(ads ? 'Run-rate' : 'ARR'), EQ, mn('12'), TI, PA(lin(arrTerms, 1)), EQ, mn('12'), TI, PA(lin(arrTerms, 2)), EQ, $(arr)),
+      MR(mt('Valuation'), EQ, mt(ads ? 'run-rate' : 'ARR'), TI, mi('k'), EQ, $(arr), TI, mn(String(P.arrMult)), EQ, $(arr * P.arrMult)),
+      MR(mt('Annual profit run-rate'), EQ, mn('12'), TI, SB(mi('N'), mn(String(H))), EQ, mn('12'), TI, $(end.net), EQ, $(end.net * 12)),
+    ], [[mi('k'), 'the valuation multiple you set']], 'Upfront purchases are left out of ARR because they do not recur.'));
+    setMx('mx-overview', blocks.join(''));
+  }
+
+  // ----- lifecycle: signup, monthly margin, lifetime -----
+  {
+    const blocks = [];
+    const p = mi('p');
+    // at signup
+    if (M.upfront) {
+      const up = [['', mt('price'), $2(U.upPrice)]];
+      if (U.card) up.push(['−', mt('fee'), $2(U.upFee)]);
+      up.push(['−', mt('delivery'), $2(U.upCost)]);
+      if (U.ship) up.push(['−', mt('shipping'), $2(U.ship)]);
+      blocks.push(mxBlock('At signup', [
+        MR(mi('G'), EQ, lin(up, 1), EQ, lin(up, 2), EQ, $2(U.upfrontGross)),
+        MR(mt('Net at signup'), EQ, ...(ads ? [p, TI] : []), mi('G'), MI, mt('CAC'), EQ, ...(ads ? [pc(U.payShare), TI] : []), $2(U.upfrontGross), MI, $2(P.cac), EQ, $2(U.payShare * U.upfrontGross - P.cac)),
+      ], [[mi('G'), 'what a paying customer’s upfront purchase leaves after the payment fee, cost to deliver' + (U.ship ? ' and shipping' : '')],
+          ...(ads ? [[p, 'share of sign-ups who pay']] : []), ...(U.card ? [[mt('fee'), `card fee ${(U.card * 100).toFixed(1)}% × upfront price`]] : [])]));
+    } else {
+      blocks.push(mxBlock('At signup', [MR(mt('Net at signup'), EQ, MI, mt('CAC'), EQ, MI, $2(P.cac))]));
+    }
+    // monthly margin
+    if (!ads || U.payShare > 0) {
+      const eqs = [], where = [];
+      const L = mi('L'), B = mi('B'), phi = mi('φ'), sv = mi('s'), rr = mi('r');
+      if (M.annual) {
+        eqs.push(MR(B, EQ, L, TI, PA(mn('1'), MI, mi('a'), mi('d')), EQ, $2(U.list), TI, PA(mn('1'), MI, pc(P.annualShare / 100), TI, pc(P.annualDiscount / 100)), EQ, $2(U.billed)));
+        where.push([mi('a'), 'share of customers on annual plans'], [mi('d'), 'annual-plan discount']);
+      }
+      if (M.platform) {
+        eqs.push(MR(phi, EQ, mi('q'), SB(phi, mt('store')), PL, PA(mn('1'), MI, mi('q')), SB(phi, mt('card')), EQ, pc(P.inAppShare / 100), TI, pc(P.appFee / 100), PL, pc(1 - P.inAppShare / 100), TI, pc(U.card), EQ, pc(U.subFee)));
+        where.push([mi('q'), 'share paying through an app store']);
+      }
+      if (P.type === 'usage') eqs.push(MR(sv, EQ, L, TI, mt('cost share'), EQ, $2(U.list), TI, pc((P.costPct || 0) / 100), EQ, $2(U.serve)));
+      if (U.repl) {
+        eqs.push(MR(rr, EQ, FR(MR(PA(mi('D'), PL, mi('h')), TI, mi('ρ')), mn('12')), EQ, FR(MR(PA($2(P.upfrontCost), PL, $2(P.shipping)), TI, pc(P.replacement / 100)), mn('12')), EQ, $2(U.repl)));
+        where.push([mi('ρ'), 'share of devices replaced each year'], [MR(mi('D'), mo(','), mi('h')), 'cost to deliver and shipping']);
+      }
+      const Bn = M.annual ? B : L;
+      const mterms = [['', Bn, $2(U.billed)], ['−', MR(phi, Bn), $2(U.feeAmt)], ['−', sv, $2(U.serve)]];
+      if (U.repl) mterms.push(['−', rr, $2(U.repl)]);
+      eqs.push(MR(mi('m'), EQ, lin(mterms, 1), EQ, lin(mterms, 2), EQ, $2(U.margin)));
+      eqs.push(MR(mt('Gross margin'), EQ, FR(MR(Bn, MI, phi, Bn, MI, sv), Bn), EQ, FR(MR($2(U.billed), MI, $2(U.feeAmt), MI, $2(U.serve)), $2(U.billed)), EQ, pc(U.grossPct)));
+      where.unshift([L, P.type === 'usage' ? 'average monthly spend' : 'monthly price'], ...(M.annual ? [[B, 'average billed per month after annual discounts']] : []),
+        [phi, `fee rate on subscription revenue (${(U.subFee * 100).toFixed(1)}%)`], [sv, P.type === 'usage' ? 'cost of usage per customer per month' : 'cost to serve per customer per month']);
+      blocks.push(mxBlock(ads ? 'Each month: paying user' : 'Each month', eqs, where));
+    }
+    if (ads) {
+      blocks.push(mxBlock('Each month: free user', [
+        MR(SB(mi('m'), mi('F')), EQ, FR(MR(mt('views'), TI, mt('eCPM')), mn('1000')), MI, SB(mi('s'), mi('F')), EQ, FR(MR(n(P.adViews), TI, $2(P.cpm)), mn('1000')), MI, $2(U.freeServe), EQ, $2(U.freeMargin)),
+      ], [[SB(mi('s'), mi('F')), 'cost to serve a free user each month']]));
+    }
+    // lifetime
+    {
+      const c = 1 / Math.max(1, P.lifetime), e = Math.min(1, c + (P.extraEarly || 0) / 100);
+      const a = mi('a'), Sa = S_(a), E = mi('E');
+      const eqs = [
+        MR(mi('c'), EQ, FR(mn('1'), mt('lifetime')), EQ, FR(mn('1'), mn(String(P.lifetime))), EQ, pc(c), mo(','), mspace(), mi('e'), EQ, mi('c'), PL, mt('extra early churn'), EQ, pc(e)),
+        MR(S_(mn('0')), EQ, mn('1'), mo(','), mspace(), Sa, EQ, S_(MR(a, MI, mn('1'))), TI, PA(mn('1'), MI, mi('e')), mt(' for '), a, mo('≤'), mn('3'), mo(','), mt(' otherwise '), S_(MR(a, MI, mn('1'))), TI, PA(mn('1'), MI, mi('c'))),
+        MR(E, EQ, SUMX(MR(a, EQ, mn('0')), mo('∞')), Sa, EQ, dec(U.life, 1), mt(' months')),
+      ];
+      const where = [[Sa, 'chance a customer is still paying a months after signing up'], [E, 'expected paid months']];
+      const G = M.upfront ? [mi('G'), PL] : [], Gv = M.upfront ? [$2(U.upfrontGross), PL] : [];
+      const lifeMargin = U.paidLtv - (M.upfront ? U.upfrontGross : 0);
+      const paidL = ads ? SB(mt('LTV'), mt('paid')) : mt('LTV');
+      if (M.expansion) {
+        eqs.push(MR(paidL, EQ, ...G, SUMX(MR(a, EQ, mn('0')), mo('∞')), Sa, PA(mi('m'), SP(mi('g'), a), ...(U.repl ? [MI, mi('r')] : [])), EQ, ...Gv, $2(lifeMargin), EQ, $2(U.paidLtv)));
+        where.push([mi('g'), `monthly spend growth, (1 + ${P.expansion}%)^(1/12)`]);
+      } else {
+        eqs.push(MR(paidL, EQ, ...G, mi('m'), TI, E, EQ, ...Gv, $2(U.margin), TI, dec(U.life, 1), EQ, $2(U.paidLtv)));
+      }
+      if (ads) {
+        eqs.push(MR(mt('LTV'), EQ, mi('p'), SB(mt('LTV'), mt('paid')), PL, PA(mn('1'), MI, mi('p')), SB(mi('m'), mi('F')), SB(mi('E'), mi('F')), EQ, pc(U.payShare), TI, $2(U.paidLtv), PL, pc(1 - U.payShare), TI, $2(U.freeMargin), TI, dec(U.lifeF, 1), EQ, $2(U.ltv)));
+        where.push([SB(mi('E'), mi('F')), `expected months for a free user (same rule, lifetime ${P.freeLifetime})`]);
+      }
+      eqs.push(MR(mt('LTV : CAC'), EQ, FR(mt('LTV'), mt('CAC')), EQ, FR($2(U.ltv), $2(P.cac)), EQ, isFinite(U.ltvCac) ? mn(U.ltvCac.toFixed(1) + '×') : mt('—')));
+      // CAC payback
+      const pbRes = U.payback === 0 ? mt('immediately') : U.payback ? mt(`${U.payback} months`) : mt('never');
+      if (!ads && !M.expansion && U.margin > 0) {
+        const need = (P.cac - (M.upfront ? U.upfrontGross : 0)) / U.margin;
+        eqs.push(MR(mt('Months to earn back CAC'), EQ, MR(mo('⌈'), FR(MR(mt('CAC'), ...(M.upfront ? [MI, mi('G')] : [])), mi('m')), mo('⌉')), EQ, MR(mo('⌈'), FR(MR($2(P.cac), ...(M.upfront ? [MI, $2(U.upfrontGross)] : [])), $2(U.margin)), mo('⌉')), ...(need > 0 ? [EQ, MR(mo('⌈'), dec(need), mo('⌉'))] : []), EQ, pbRes));
+      } else {
+        eqs.push(MR(mt('Months to earn back CAC'), EQ, SB(mi('min'), mi('n')), mo('{'), mi('n'), mo(':'), ...(M.upfront ? [...(ads ? [mi('p')] : []), mi('G'), PL] : []), SUMX(MR(a, EQ, mn('0')), MR(mi('n'), MI, mn('1'))), ads ? PA(mi('p'), SB(mi('m'), a), PL, PA(mn('1'), MI, mi('p')), SB(mi('m'), mi('F'))) : SB(mi('m'), a), mo('≥'), mt('CAC'), mo('}'), EQ, pbRes));
+        where.push([SB(mi('m'), a), 'a paying customer’s margin in their month a' + (M.expansion ? ', growing with spend' : '')]);
+      }
+      // customers to cover core team
+      const staff = P.custPerFTE > 0 ? P.costFTE / 12 / P.custPerFTE : 0, fixed = P.coreFTE * P.costFTE / 12 + P.overhead;
+      const mbar = ads ? mi('m̄') : mi('m');
+      eqs.push(MR(mt(ads ? 'Active users to cover core team' : 'Customers to cover core team'), EQ,
+        FR(MR(mt('core FTE'), TI, FR(mt('salary'), mn('12')), PL, mt('overhead')), MR(mbar, MI, FR(mt('salary'), MR(mn('12'), mi('k'))))), EQ,
+        FR(MR(dec(P.coreFTE, 1), TI, $(P.costFTE / 12), PL, $(P.overhead)), MR(ads ? $2(U.activeMargin) : $2(U.margin), MI, $2(staff))), EQ, isFinite(U.beCust) ? n(U.beCust) : mt('never')));
+      where.push([mi('k'), P.custPerFTE > 0 ? `${ads ? 'active users' : 'customers'} each support or operations FTE handles (${num(P.custPerFTE)})` : 'customers per support FTE (off)']);
+      if (ads) where.push([mi('m̄'), 'average monthly margin across active free and paying users, weighted by how long each stays']);
+      eqs.push(MR(mt('Lifetime profit after CAC'), EQ, mt('LTV'), MI, mt('CAC'), EQ, $2(U.ltv), MI, $2(P.cac), EQ, $2(U.ltv - P.cac)));
+      blocks.push(mxBlock('Over a lifetime', eqs, where, 'These per-customer figures use today’s price and costs. The month-by-month charts also apply price and cost growth.'));
+    }
+    setMx('mx-life', blocks.join(''));
+  }
+
+  // ----- new customers -----
+  const T = mn(String(H)), prev = rows[H - 2];
+  {
+    const where = [[sub('n', t), 'new sign-ups in month t'], [MR(SB(mi('n'), mn('0')), mo(','), SB(mi('n'), mn('1'))), 'sign-ups per month at launch and at full speed'],
+      [mi('ℓ'), `months before launch (${P.launch})`], [mi('R'), 'months to reach full speed'], [sub('A′', t), `${ads ? 'users' : 'customers'} kept from last month, before new sign-ups`], [mi('K'), 'market ceiling: potential customers × maximum share']];
+    const eqs = [
+      MR(sub('n', t), EQ, BK(SB(mi('n'), mn('0')), PL, PA(SB(mi('n'), mn('1')), MI, SB(mi('n'), mn('0'))), S_(FR(MR(t, MI, mi('ℓ'), MI, mn('1')), mi('R')))), TI, PA(mn('1'), MI, FR(sub('A′', t), mi('K')))),
+      sigNote,
+    ];
+    where.push([mi('S'), 'S-curve: 0 at x = 0, 1 at x ≥ 1, steepest in the middle'], [MR(mi('σ'), PA(mi('z'))), '1 ÷ (1 + e^−z), the logistic function']);
+    let note = '';
+    if (H > R.launch) {
+      const x = Math.max(0, Math.min(1, (H - R.launch - 1) / Math.max(1, P.ramp)));
+      eqs.push(MR(mt(`Month ${H}: `), mi('x'), EQ, FR(MR(T, MI, mn(String(P.launch)), MI, mn('1')), mn(String(P.ramp))), ...((H - R.launch - 1) / Math.max(1, P.ramp) > 1 ? [mo('→'), mn('1')] : []), mo(','), mspace(), S_(mi('x')), EQ, dec(Sval(x), 3)));
+      eqs.push(MR(SB(mi('n'), T), EQ, BK(ni(P.startNew), PL, ni(P.peakNew - P.startNew), TI, dec(Sval(x), 3)), TI, PA(mn('1'), MI, pc(end.pen))));
+      eqs.push(MR(EQ, ni(end.newU)));
+    } else note = `No sign-ups before launch in month ${R.launch + 1}.`;
+    eqs.push(MR(mi('K'), EQ, ni(P.tam * 1000), TI, pc(P.maxShare / 100), EQ, ni(R.ceiling)));
+    eqs.push(MR(sub('CAC', t), EQ, mt('CAC'), TI, PA(mn('1'), PL, mi('u'), FR(sub('A′', t), mi('K')))));
+    eqs.push(MR(SB(mt('acquisition cost'), t), EQ, sub('n', t), TI, sub('CAC', t)));
+    where.push([mi('u'), `how much CAC rises as the market fills (${P.cacRise || 0}%)`]);
+    if (ads) where.push([mi('p'), `share of sign-ups who pay (${P.payShare}%); the rest become free users`]);
+    setMx('mx-new', mxBlock('New sign-ups each month', eqs, where, note));
+  }
+
+  // ----- active customers -----
+  if (H >= 2) {
+    const A = 'A';
+    const eqs = [
+      MR(sub(A, t), EQ, sub(A, MR(t, MI, mn('1'))), MI, sub('X', t), PL, ...(ads ? [mi('p')] : []), sub('n', t)),
+      MR(SB(mi(A), T), EQ, ni(prev.active), MI, ni(end.churned), PL, ni(end.paidNew), EQ, ni(end.active)),
+    ];
+    const where = [[sub(A, t), 'paying customers at the end of month t'], [sub('X', t), 'cancellations in month t']];
+    if (ads) {
+      eqs.push(MR(sub('F', t), EQ, sub('F', MR(t, MI, mn('1'))), MI, SB(mi('X'), MR(mi('F'), mo(','), t)), PL, PA(mn('1'), MI, mi('p')), sub('n', t), ));
+      eqs.push(MR(SB(mi('F'), T), EQ, ni(prev.free), MI, ni(end.freeChurn), PL, ni(end.newU - end.paidNew), EQ, ni(end.free)));
+      where.push([sub('F', t), 'free users at the end of month t']);
+    }
+    setMx('mx-subs', mxBlock('Customers carried month to month', eqs, where,
+      `Each sign-up month is tracked as its own group. A group keeps ${pct1(1 - Math.min(1, 1 / Math.max(1, P.lifetime) + (P.extraEarly || 0) / 100))} of its customers in each of its first 3 months and ${pct1(1 - 1 / Math.max(1, P.lifetime))} each month after.` + (M.annual ? ' Annual-plan customers can only leave at renewal, so their cancellations land every 12 months.' : '')));
+  } else setMx('mx-subs', '');
+
+  // ----- revenue, costs, profit -----
+  {
+    const yrs = (H - 1) / 12, priceH = P.price * Math.pow(1 + (P.priceGrowth || 0) / 100, yrs), costIdx = Math.pow(1 + (P.costGrowth || 0) / 100, yrs);
+    const rev = [];
+    if (M.upfront) rev.push(['+', mt('upfront'), $(end.upfrontRev)]);
+    rev.push(['+', mt('subscriptions'), $(end.subRev)]);
+    if (ads) rev.push(['+', mt('ads'), $(end.adRev)]);
+    const cost = [['+', mt('fees'), $(end.fees)]];
+    if (M.upfront) cost.push(['+', mt('delivery'), $(end.delivery)]);
+    if (physical) cost.push(['+', mt('shipping'), $(end.shipping)]);
+    cost.push(['+', mt('acquisition'), $(end.acquisition)], ['+', mt('serving'), $(end.serve)]);
+    if (physical) cost.push(['+', mt('replacements'), $(end.replacement)]);
+    cost.push(['+', mt('payroll'), $(end.payroll)], ['+', mt('overhead'), $(end.overhead)]);
+    const eqs = [
+      ...(rev.length > 1 ? [MR(mt('Revenue'), EQ, lin(rev, 1)), MR(EQ, lin(rev, 2), EQ, $(end.revenue))] : [MR(mt('Revenue'), EQ, lin(rev, 1), EQ, $(end.revenue))]),
+      MR(mt('Costs'), EQ, lin(cost, 1)),
+      MR(EQ, lin(cost, 2), EQ, $(end.costs)),
+      MR(SB(mi('N'), T), EQ, mt('Revenue'), MI, mt('Costs'), EQ, $(end.revenue), MI, $(end.costs), EQ, $(end.net)),
+    ];
+    const pt = SB(mi('P'), t);
+    const sublines = [
+      MR(pt, EQ, mi('L'), TI, SP(PA(mn('1'), PL, mi('π')), FR(MR(t, MI, mn('1')), mn('12'))), mo(','), mspace(), SB(mi('P'), T), EQ, $2(priceH)),
+      MR(mt('subscriptions'), EQ, `<munder><mo>∑</mo>${mt('sign-up groups')}</munder>`, mt('customers'), TI, pt, TI, mt('spend growth'), mt(', with annual plans at '), PA(mn('1'), MI, mi('d'))),
+      MR(mt('fees'), EQ, ...(M.upfront ? [mi('f'), TI, mt('upfront'), PL] : []), mi('φ'), TI, mt('subscriptions')),
+      MR(mt('serving'), EQ, mt('spend-weighted customers'), TI, mi('s'), ...(ads ? [PL, mi('F'), TI, SB(mi('s'), mi('F'))] : []), EQ, $(end.serve)),
+      MR(mt('payroll'), EQ, FR(MR(mt('FTE'), TI, mt('salary'), TI, SP(PA(mn('1'), PL, mi('γ')), FR(MR(t, MI, mn('1')), mn('12')))), mn('12')), mo(','), mspace(), mt('overhead'), EQ, mi('O'), TI, SP(PA(mn('1'), PL, mi('γ')), FR(MR(t, MI, mn('1')), mn('12')))),
+    ];
+    setMx('mx-pnl', mxBlock(`Month ${H}, counted when earned`, eqs) + mxBlock('Where each line comes from', sublines,
+      [[mi('π'), `yearly price growth (${P.priceGrowth || 0}%)`], [mi('γ'), `yearly cost growth (${P.costGrowth || 0}%)`], ...(M.upfront ? [[mi('f'), 'card fee on upfront purchases']] : []), [mi('O'), 'monthly overhead' + (P.launchCost ? ', plus one-time launch costs in month 1' : '')]],
+      `Cost growth at month ${H}: × ${costIdx.toFixed(3)}.`));
+  }
+
+  // ----- team -----
+  {
+    const k = mi('k'), Fpart = ads ? [PL, sub('F', t)] : [];
+    const x = Math.max(0, Math.min(1, (H - R.launch) / Math.max(1, P.hireRamp)));
+    const eqs = [
+      MR(sub('FTE', t), EQ, SB(mt('FTE'), mt('pre')), PL, PA(SB(mt('FTE'), mt('core')), MI, SB(mt('FTE'), mt('pre'))), S_(FR(MR(t, MI, mi('ℓ')), SB(mi('R'), mi('h')))), PL, FR(MR(sub('A', t), ...Fpart), k)),
+    ];
+    if (H > R.launch) eqs.push(MR(SB(mt('FTE'), T), EQ, dec(P.preFTE, 1), PL, dec(P.coreFTE - P.preFTE, 1), TI, dec(Sval(x), 3), PL, FR(n(end.active + (ads ? end.free : 0)), P.custPerFTE > 0 ? n(P.custPerFTE) : mo('∞')), EQ, dec(end.fte, 1)));
+    eqs.push(MR(SB(mt('Payroll'), T), EQ, FR(MR(dec(end.fte, 1), TI, $(P.costFTE), TI, dec(Math.pow(1 + (P.costGrowth || 0) / 100, (H - 1) / 12), 3)), mn('12')), EQ, $(end.payroll)));
+    setMx('mx-fte', mxBlock('Team size', eqs, [[SB(mi('R'), mi('h')), 'months to hire the core team'], [k, `${ads ? 'active users' : 'customers'} per support or operations FTE`]],
+      'Before launch the team is the pre-launch team. S is the same S-curve as sign-ups.'));
+  }
+
+  // ----- cash -----
+  {
+    const r = rows[H - 1], hasAnnual = !!M.annual, lead = M.upfront && M.physical ? Math.max(0, Math.round(P.inventoryLead || 0)) : 0;
+    // Fees follow the cash, so the annual-plan timing term is net of fees: (1 − φ)(Q − subscriptions).
+    const cf = [['', sub('N', t), $(r.net)]];
+    if (hasAnnual) cf.push(['+', MR(PA(mn('1'), MI, mi('φ')), PA(sub('Q', t), MI, SB(mt('subscriptions'), t))), $((r.subCash - r.subRev) - (r.feesCash - r.fees))]);
+    if (lead) cf.push(['+', PA(sub('D', t), MI, SB(mi('D'), MR(t, PL, mi('λ')))), $(r.cashFlow - r.net - ((r.subCash - r.subRev) - (r.feesCash - r.fees)))]);
+    const where = [[sub('N', t), 'net profit in month t']];
+    if (hasAnnual) where.push([sub('Q', t), 'subscription cash collected in month t (annual plans pay 12 months at once)']);
+    if (lead) where.push([MR(sub('D', t), mo(','), mi('λ')), `cost of goods shipped in month t, paid for ${lead} month${lead > 1 ? 's' : ''} (λ) earlier`]);
+    const eqs = [
+      MR(SB(mt('cash flow'), t), EQ, lin(cf, 1)),
+      MR(mt(`Month ${H}: `), EQ, lin(cf, 2), EQ, $(r.cashFlow)),
+      MR(sub('C', t), EQ, SUMX(MR(mi('τ'), EQ, mn('1')), t), SB(mt('cash flow'), mi('τ')), mo(','), mspace(), SB(mi('C'), T), EQ, $(r.cum)),
+    ];
+    setMx('mx-cash', mxBlock('Cash, month by month', eqs, where,
+      !hasAnnual && !lead ? 'With no annual plans or inventory, cash flow equals net profit each month.' : ''));
+  }
 }
 
 const SENS = [
@@ -1277,6 +1706,8 @@ function renderTable() {
 
 let raf = 0;
 function changed(now) {
+  // Once someone edits numbers that came from a link, the link no longer describes the page.
+  if (fromLink) { fromLink = false; try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
   save();
   if (now) { recompute(); return; }
   cancelAnimationFrame(raf); raf = requestAnimationFrame(recompute);
@@ -1286,10 +1717,89 @@ function recompute() {
   R = simulate(P);
   U = unitEconomics(P);
   renderTitles();
-  renderVerdict(); renderKpis(); renderLifecycle();
+  renderVerdict(); renderKpis(); renderSumbar(); renderLifecycle(); renderMath();
+  shUrl.hidden = true;
   charts.forEach(renderChart); paintHover();
   renderSens(); renderTable();
 }
+
+// ---------- summary bar (narrow screens) ----------
+// The inputs sit below the results on a phone, so a fixed bar keeps the answer in sight while they change.
+const narrow = matchMedia('(max-width: 960px)');
+const sumbar = document.getElementById('sumbar'), sbJump = document.getElementById('sb-jump');
+let verdictSeen = true, railSeen = false;
+function renderSumbar() {
+  if (!VERDICT || !TILES.length) return;
+  const c = document.getElementById('sb-chip');
+  c.className = 'chip ' + VERDICT.k; c.innerHTML = ICON[VERDICT.k] + VERDICT.chip;
+  document.getElementById('sb-kv').innerHTML = `${TILES[0][0]} <b>${TILES[0][1]}</b>`;
+}
+function applySumbar() {
+  sumbar.hidden = view !== 'results' || verdictSeen;
+  document.querySelector('.page').classList.toggle('has-sumbar', view === 'results');
+  sbJump.textContent = railSeen ? 'See the answer' : 'Change numbers';
+}
+// A jump, not a glide: the inputs and the answer are a dozen screens apart on a phone.
+const goTo = el => el.scrollIntoView({ block: 'start' });
+sbJump.addEventListener('click', () => goTo(railSeen ? document.querySelector('.overview') : document.getElementById('groups')));
+document.getElementById('to-inputs').addEventListener('click', () => goTo(document.getElementById('groups')));
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(es => { verdictSeen = es[es.length - 1].isIntersecting; applySumbar(); }).observe(document.getElementById('verdict'));
+  // Counts as "in the inputs" once the rail crosses the middle of the screen.
+  new IntersectionObserver(es => { railSeen = es[es.length - 1].isIntersecting; applySumbar(); }, { rootMargin: '-50% 0px -50% 0px' }).observe(document.querySelector('.rail'));
+}
+
+// ---------- share, copy, print ----------
+const shStatus = document.getElementById('sh-status'), shUrl = document.getElementById('sh-url');
+let shTimer = 0;
+const shSay = msg => { shStatus.textContent = msg; clearTimeout(shTimer); shTimer = setTimeout(() => { shStatus.textContent = ''; }, 4000); };
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
+  try {
+    const t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(t); t.select();
+    const ok = document.execCommand('copy'); t.remove(); return ok;
+  } catch (_) { return false; }
+}
+// The inputs that are in play, grouped the way the rail groups them.
+const inputGroups = () => GROUPS.map(g => [g.title, FIELDS.filter(f => f.g === g.id && shown(f))]).filter(([, fs]) => fs.length);
+function summaryText() {
+  const L = [`Startup viability model: ${TEMPLATES[P.type].name}`, '', `${VERDICT.chip}. ${VERDICT.h}.`, VERDICT.sub, ''];
+  for (const [k, v, s] of TILES) L.push(`${k}: ${v} (${s})`);
+  L.push('', 'Assumptions');
+  const on = MODS.filter(m => P.mods[m.id]).map(m => m.label);
+  if (on.length) L.push(`Includes: ${on.join(', ')}`);
+  for (const [title, fs] of inputGroups()) L.push(`${title}: ${fs.map(f => `${labelOf(f)} ${showVal(f, P[f.id])}`).join('; ')}`);
+  L.push('', `Open the model with these numbers: ${shareUrl()}`, '', 'A rough model with no guarantees. Check assumptions independently before you invest.');
+  return L.join('\n');
+}
+function renderPrintInputs() {
+  const cur = currentScenario(), on = MODS.filter(m => P.mods[m.id]);
+  const grp = (title, lines) => `<div class="pi-grp"><span class="eyebrow">${title}</span>${lines.join('')}</div>`;
+  let h = `<div class="section-head"><h2>The numbers behind this</h2><p>${esc(TEMPLATES[P.type].name)}${cur ? ' · ' + esc(cur.name) : ''}</p></div><div class="pi-grid">`;
+  if (on.length) h += grp('What the business includes', on.map(m => `<div class="line"><span>${m.label}</span><b>Yes</b></div>`));
+  for (const [title, fs] of inputGroups()) h += grp(title, fs.map(f => `<div class="line"><span>${labelOf(f)}</span><b>${showVal(f, P[f.id])}</b></div>`));
+  h += '</div>';
+  if (notes.trim()) h += `<p class="pi-notes">${esc(notes)}</p>`;
+  document.getElementById('print-inputs').innerHTML = h;
+}
+document.getElementById('sh-link').addEventListener('click', async () => {
+  const url = shareUrl();
+  if (await copyText(url)) { shSay('Link copied'); return; }
+  shUrl.hidden = false; shUrl.value = url; shUrl.focus(); shUrl.select(); shSay('Copy the link below');
+});
+document.getElementById('sh-text').addEventListener('click', async () => {
+  shSay(await copyText(summaryText()) ? 'Summary copied' : 'Couldn’t copy here. Use Print or save as PDF instead.');
+});
+document.getElementById('sh-print').addEventListener('click', () => { renderPrintInputs(); window.print(); });
+window.addEventListener('beforeprint', renderPrintInputs);
+// Pasting another shared link into the same tab changes only the fragment, so the page does not reload.
+window.addEventListener('hashchange', () => {
+  const linked = readLink(); if (!linked) return;
+  useLink(linked); scenName.value = '';
+  applyView(); syncInputs(); recompute(); window.scrollTo(0, 0);
+});
 
 // ---------- intake ----------
 // One screen per step. Steps with `when` only appear if that part of the business is ticked.
@@ -1435,13 +1945,15 @@ function applyView() {
   document.getElementById('intake').hidden = view !== 'intake';
   document.getElementById('app').hidden = view !== 'results';
   document.getElementById('results-bar').hidden = view !== 'results';
+  applySumbar();
 }
 function showResults() {
   // Anything asked in the intake but not answered is flagged as assumed.
   assumed = new Set();
   if (!currentId) for (const s of activeSteps()) for (const f of stepFields(s)) if (!answered.has(f.id)) assumed.add(f.id);
   view = 'results'; applyView(); syncInputs(); changed(true);
-  window.scrollTo(0, 0);
+  // On a phone the intro fills the first screen, so land on the answer itself.
+  if (narrow.matches) document.getElementById('results-bar').scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
 }
 document.getElementById('ik-form').addEventListener('submit', ev => {
   ev.preventDefault();
@@ -1455,10 +1967,10 @@ document.getElementById('ik-skip').addEventListener('click', showResults);
 document.getElementById('restart').addEventListener('click', () => { view = 'intake'; step = 0; applyView(); save(); renderIntake(true); });
 
 // Paula's contact or booking page; the header link stays hidden until this is set.
-const WORK_WITH_ME_URL = '';
+const WORK_WITH_ME_URL = 'https://calendar.app.google/Fw8bmWCn5CK7mkDj8';
 if (WORK_WITH_ME_URL) { const a = document.getElementById('cta'); a.href = WORK_WITH_ME_URL; a.hidden = false; }
 
-applyExplain();
+applyExplain(); applyMath();
 applyView();
 if (view === 'intake') renderIntake();
 syncInputs();
@@ -1467,3 +1979,5 @@ initScenarios();
 let rw = 0;
 new ResizeObserver(() => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => { charts.forEach(renderChart); paintHover(); }); }).observe(document.querySelector('.charts'));
 </script>
+</body>
+</html>
