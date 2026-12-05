@@ -9,7 +9,7 @@ Use it: <https://paulajgriffin.github.io/founder-tools/bootstrap-calculator/>
 
 What it does:
 
-- Asks a short set of questions, with a typical value on offer wherever you are not sure.
+- Asks a short set of questions, each pre-filled with a typical value you can keep or change.
 - Models four kinds of product: subscription app, ad-supported app, usage-based or AI product, and hardware plus subscription.
 - Gives a verdict (can bootstrap, needs outside money, or not viable) with cash needed, cash payback and the month the business turns profitable.
 - Shows what one customer is worth, month-by-month charts, a year-by-year table, and which inputs move the answer most.

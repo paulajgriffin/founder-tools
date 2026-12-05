@@ -275,8 +275,7 @@ th:first-child { font-family: var(--font-mono); }
 .q-row { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 2px; }
 .q-num { height: 40px; width: 200px; max-width: 100%; }
 .q-num input { font-size: 16px; }
-.q-num:has(input:disabled) { background: var(--surface-alt); border-color: var(--line); }
-.q-num input:disabled { color: var(--ink-subtle); }
+.q-typ { font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--ink-subtle); }
 .q.bad .q-num { border-color: var(--red-700); }
 .q-err { font-size: 14px; line-height: 20px; color: var(--red-700); }
 .ik-nav { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
@@ -832,7 +831,7 @@ let explain = true;
 // Intake: first-time visitors answer questions before seeing results.
 let view = 'intake';
 let step = 0;
-let answered = new Set(), unsure = new Set(), assumed = new Set();
+let answered = new Set(), assumed = new Set();
 let modsTouched = false;
 try {
   const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
@@ -842,7 +841,7 @@ try {
     const ik = s.ik && typeof s.ik === 'object' ? s.ik : {};
     const ids = a => new Set(Array.isArray(a) ? a.filter(id => FIELDS.some(f => f.id === id)) : []);
     step = Number.isInteger(ik.step) ? ik.step : 0;
-    answered = ids(ik.answered); unsure = ids(ik.unsure); assumed = ids(ik.assumed);
+    answered = ids(ik.answered); assumed = ids(ik.assumed);
     modsTouched = !!ik.modsTouched;
   }
 } catch (_) {}
@@ -875,11 +874,11 @@ function shareUrl() {
 }
 function useLink(p) {
   P = p; fromLink = true; view = 'results'; currentId = ''; notes = ''; step = 0;
-  answered = new Set(); unsure = new Set(); assumed = new Set(); modsTouched = false;
+  answered = new Set(); assumed = new Set(); modsTouched = false;
 }
 { const linked = readLink(); if (linked) useLink(linked); }
-const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify({ p: P, cur: currentId, notes, view, ik: { step, answered: [...answered], unsure: [...unsure], assumed: [...assumed], modsTouched } })); } catch (_) {} };
-const clearIntake = () => { answered.clear(); unsure.clear(); assumed.clear(); modsTouched = false; };
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify({ p: P, cur: currentId, notes, view, ik: { step, answered: [...answered], assumed: [...assumed], modsTouched } })); } catch (_) {} };
+const clearIntake = () => { answered.clear(); assumed.clear(); modsTouched = false; };
 
 // ---------- formatting ----------
 const MINUS = '−';
@@ -965,8 +964,8 @@ for (const g of GROUPS) {
       ${f.help ? `<p class="xp small">${esc(f.help)}</p>` : ''}`;
     sec.appendChild(w);
     const n = w.querySelector('input[type=number]'), r = w.querySelector('input[type=range]');
-    n.addEventListener('input', () => { const v = parseFloat(n.value); if (isFinite(v) && v >= 0) { P[f.id] = v; r.value = toSlider(f, v); assumed.delete(f.id); unsure.delete(f.id); answered.add(f.id); changed(); } });
-    r.addEventListener('input', () => { const v = fromSlider(f, parseFloat(r.value)); P[f.id] = v; n.value = v; assumed.delete(f.id); unsure.delete(f.id); answered.add(f.id); changed(); });
+    n.addEventListener('input', () => { const v = parseFloat(n.value); if (isFinite(v) && v >= 0) { P[f.id] = v; r.value = toSlider(f, v); assumed.delete(f.id); answered.add(f.id); changed(); } });
+    r.addEventListener('input', () => { const v = fromSlider(f, parseFloat(r.value)); P[f.id] = v; n.value = v; assumed.delete(f.id); answered.add(f.id); changed(); });
   }
   groupsEl.appendChild(sec);
 }
@@ -1899,28 +1898,21 @@ function renderIntake(focus) {
     ikBody.innerHTML = h;
     ikBody.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { step = activeSteps().findIndex(x => x.id === b.dataset.go); save(); renderIntake(true); }));
   } else {
-    h = head + stepFields(s).map(f => {
-      const ns = unsure.has(f.id);
-      return `<div class="q" id="q-${f.id}">
+    // Each box starts at the typical value for this product type. Leaving it as it is keeps that estimate.
+    h = head + stepFields(s).map(f => `<div class="q" id="q-${f.id}">
         <label class="q-l" for="ik-${f.id}">${typeof QUESTION[f.id] === 'function' ? QUESTION[f.id](P) : QUESTION[f.id] || labelOf(f)}</label>
         <p class="q-h" id="qh-${f.id}">${esc(f.help)}</p>
         <div class="q-row">
-          <div class="num q-num">${f.pre ? `<span>${f.pre}</span>` : ''}<input type="number" id="ik-${f.id}" step="any" min="0" inputmode="decimal" value="${ns ? typical(f.id) : P[f.id]}" aria-describedby="qh-${f.id} qe-${f.id}"${ns ? ' disabled' : ''}>${f.suf ? `<span>${f.suf}</span>` : ''}</div>
-          <label class="toggle"><input type="checkbox" id="ns-${f.id}"${ns ? ' checked' : ''}> Not sure, use a typical value</label>
+          <div class="num q-num">${f.pre ? `<span>${f.pre}</span>` : ''}<input type="number" id="ik-${f.id}" step="any" min="0" inputmode="decimal" value="${P[f.id]}" aria-describedby="qh-${f.id} qt-${f.id} qe-${f.id}">${f.suf ? `<span>${f.suf}</span>` : ''}</div>
+          <span class="q-typ" id="qt-${f.id}">Typical: ${showVal(f, typical(f.id))}</span>
         </div>
         <p class="q-err" id="qe-${f.id}" role="alert" hidden></p>
-      </div>`;
-    }).join('');
+      </div>`).join('');
     ikBody.innerHTML = h;
     for (const f of stepFields(s)) {
-      const inp = document.getElementById('ik-' + f.id), box = document.getElementById('ns-' + f.id);
-      inp.addEventListener('input', () => { setErr(f, ''); const v = parseFloat(inp.value); if (okVal(f, v)) { P[f.id] = v; save(); } });
-      box.addEventListener('change', () => {
-        if (box.checked) { unsure.add(f.id); answered.delete(f.id); P[f.id] = typical(f.id); inp.value = P[f.id]; setErr(f, ''); }
-        else unsure.delete(f.id);
-        inp.disabled = box.checked; save();
-        if (!box.checked) inp.focus();
-      });
+      const inp = document.getElementById('ik-' + f.id);
+      // Only a value the visitor typed counts as their answer; untouched estimates stay marked "assumed".
+      inp.addEventListener('input', () => { setErr(f, ''); const v = parseFloat(inp.value); if (okVal(f, v)) { P[f.id] = v; answered.add(f.id); save(); } });
     }
   }
   if (focus) { const t = ikBody.querySelector('h2'); if (t) t.focus({ preventScroll: true }); document.getElementById('intake').scrollIntoView({ block: 'start' }); }
@@ -1935,10 +1927,9 @@ function setErr(f, msg) {
 function commitStep(s) {
   let first = null;
   for (const f of stepFields(s)) {
-    if (unsure.has(f.id)) continue;
     const inp = document.getElementById('ik-' + f.id), v = parseFloat(inp.value);
-    if (!okVal(f, v)) { setErr(f, `Enter a number from ${showVal(f, f.min)} to ${showVal(f, f.max)}, or tick “Not sure”.`); first = first || inp; continue; }
-    P[f.id] = v; answered.add(f.id);
+    if (!okVal(f, v)) { setErr(f, `Enter a number from ${showVal(f, f.min)} to ${showVal(f, f.max)}.`); first = first || inp; continue; }
+    P[f.id] = v;
   }
   if (first) { first.focus(); return false; }
   return true;
