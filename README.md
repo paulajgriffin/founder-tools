@@ -13,7 +13,7 @@ What it does:
 - Models four kinds of product: subscription app, ad-supported app, usage-based or AI product, and hardware plus subscription.
 - Gives a verdict (can bootstrap, needs outside money, or not viable) with cash needed, cash payback and the month the business turns profitable.
 - Shows what one customer is worth, month-by-month charts, a year-by-year table, and which inputs move the answer most.
-- Lets you save scenarios, copy a link or a text summary, and print the result with every input listed.
+- Lets you save scenarios and share a result: copy a link or a text summary, download a standalone report page or a month-by-month spreadsheet (CSV), or print it with every input listed. Each copy carries a link back to the calculator.
 - Has a "Show the math" switch that writes out each formula with your numbers in it.
 
 It is a rough model with no guarantees. Its results are only as good as the guesses you put in. Check assumptions independently, and get professional advice, before you invest money.
