@@ -1,6 +1,5 @@
 # Founder tools
 
-Free, single-page tools for founders, by Paula Griffin. One tool so far.
 
 ## Bootstrap calculator
 
