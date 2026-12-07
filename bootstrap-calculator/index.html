@@ -494,7 +494,7 @@ th:first-child { font-family: var(--font-mono); }
       </figure>
       <figure class="card chart-card">
         <figcaption><p class="eyebrow">Team size (FTE)</p><h3 id="t-fte"></h3></figcaption>
-        <p class="xp">Full-time equivalents on payroll. Two half-time people count as 1 FTE. Beyond the core team, hires are whole people: one for every so-many users and one for every so-much revenue. Each starts a few months before the business reaches that size, and stays if customers later leave.</p>
+        <p class="xp">Full-time equivalents on payroll. Two half-time people count as 1 FTE. Beyond the core team, hires are whole people: one for every so-many users, and one each time a set share of revenue covers another person. Each starts a few months before the business reaches that size, and stays if customers later leave.</p>
         <div class="plot" id="ch-fte"></div>
         <div class="mx" id="mx-fte"></div>
       </figure>
@@ -556,7 +556,7 @@ th:first-child { font-family: var(--font-mono); }
         <div class="note"><h3>Churn</h3><p>Customers cancel at a steady rate of 1 ÷ lifetime each month, plus optional extra churn in their first three months. Annual-plan customers can only cancel at renewal.</p><div class="mx" data-note="churn"></div></div>
         <div class="note"><h3>Expansion</h3><p>With expansion on, each remaining customer's spend grows by the yearly rate, compounding monthly. Their cost to serve grows with it, since more usage costs more to deliver.</p><div class="mx" data-note="expansion"></div></div>
         <div class="note"><h3>Free and paying users</h3><p>With a free tier, each month's sign-ups split into paying customers and free users. Free users earn ad revenue, cost a little to serve, and leave sooner. Acquisition cost applies to every sign-up.</p><div class="mx" data-note="free"></div></div>
-        <div class="note"><h3>Team</h3><p>A pre-launch team grows to a core team over a few months. After that, hires are whole people: one in support and operations per so-many users, and one in product, engineering or admin per so-much yearly revenue. Each starts a few months before the business reaches the size that calls for them, and nobody is let go if customers later leave.</p><div class="mx" data-note="team"></div></div>
+        <div class="note"><h3>Team</h3><p>A pre-launch team grows to a core team over a few months. After that, hires are whole people: one in support and operations per so-many users, and one in product, engineering or admin each time a set share of yearly revenue covers another person’s cost. Each starts a few months before the business reaches that size, and nobody is let go if customers later leave.</p><div class="mx" data-note="team"></div></div>
         <div class="note"><h3>Cash versus profit</h3><p>Profit counts revenue and costs when earned. Cash counts annual plans when paid, physical inventory when ordered, and one-time launch costs in month 1. Cash needed is the lowest point of cumulative cash.</p><div class="mx" data-note="cash"></div></div>
       </div>
     </section>
@@ -688,20 +688,25 @@ function simulate(p) {
     const costs = fees + delivery + shipping + acquisition + serve + replacement + overhead;
     rows.push({ m: t, newU, paidNew, active, free, churned, freeChurn, units, pen, upfrontRev, subRev, subCash, adRev, revenue, fees, feesCash, delivery, shipping, acquisition, serve, replacement, overhead, costs, costIdx });
   }
-  // Team: beyond the core team, hires are whole people. One joins `hireLead` months before the business
-  // reaches the users or revenue that call for them, and nobody is let go if the business later shrinks.
-  let peakUsers = 0, peakRev = 0;
+  // Team: beyond the core team, hires are whole people. Support hires follow users; product, engineering and
+  // admin hires are bought from a share of revenue. Each joins `hireLead` months before the business reaches
+  // the size that calls for or pays for them, and nobody is let go if the business later shrinks.
+  const hireShare = Math.max(0, p.hireShare || 0) / 100;
+  let peakUsers = 0, fteRev = 0, revSet = null;
   for (let i = 0; i < N; i++) {
-    const r = rows[i], t = r.m;
+    const r = rows[i], t = r.m, a = rows[Math.min(N - 1, i + hireLead)];
+    r.aheadRev = a.revenue;
     if (t > launch) {
-      const a = rows[Math.min(N - 1, i + hireLead)];
       peakUsers = Math.max(peakUsers, a.active + a.free);
-      peakRev = Math.max(peakRev, a.revenue * 12);
+      const cost = p.costFTE * r.costIdx;
+      const can = cost > 0 ? Math.floor(hireShare * a.revenue * 12 / cost + 1e-9) : 0;
+      // Remember the month that set the latest hire, to show the working.
+      if (can > fteRev) { fteRev = can; revSet = { m: t, rev: a.revenue, cost }; }
     }
-    r.peakUsers = peakUsers; r.peakRev = peakRev;
+    r.peakUsers = peakUsers; r.revSet = revSet;
     r.fteCore = t <= launch ? p.preFTE : p.preFTE + (p.coreFTE - p.preFTE) * S((t - launch) / Math.max(1, p.hireRamp));
     r.fteUsers = p.custPerFTE > 0 ? Math.floor(peakUsers / p.custPerFTE + 1e-9) : 0;
-    r.fteRev = p.revPerFTE > 0 ? Math.floor(peakRev / p.revPerFTE + 1e-9) : 0;
+    r.fteRev = fteRev;
     r.fte = r.fteCore + r.fteUsers + r.fteRev;
     r.payroll = r.fte * p.costFTE * r.costIdx / 12;
     r.costs += r.payroll;
@@ -783,7 +788,7 @@ function unitEconomics(p) {
   // Hires are whole people in the month-by-month model; here their cost is spread evenly over the users who call for them.
   const activeRev = wPaid * billed + (1 - wPaid) * adArpu;
   const staffUsers = p.custPerFTE > 0 ? p.costFTE / 12 / p.custPerFTE : 0;
-  const staffRev = p.revPerFTE > 0 ? p.costFTE * activeRev / p.revPerFTE : 0;
+  const staffRev = Math.max(0, p.hireShare || 0) / 100 * activeRev;
   const staff = staffUsers + staffRev;
   const fixed = p.coreFTE * p.costFTE / 12 + p.overhead;
   const beCust = activeMargin - staff > 0 ? fixed / (activeMargin - staff) : Infinity;
@@ -850,11 +855,11 @@ const FIELDS = [
   { g: 'market', id: 'cacRise', label: 'CAC rise at ceiling', suf: '%', min: 0, max: 300, step: 10, def: 100, help: 'Early adopters are cheap to reach; later customers cost more. 100% means CAC doubles as you near the ceiling.' },
 
   { g: 'team', id: 'preFTE', label: 'Pre-launch team', suf: 'FTE', min: 0, max: 20, step: 0.5, def: 1, help: 'People working before launch. FTE means full-time equivalent: two half-time people = 1 FTE.' },
-  { g: 'team', id: 'coreFTE', label: 'Core team', suf: 'FTE', min: 0, max: 50, step: 0.5, def: 1.5, help: 'Team size once post-launch hiring is done, before the hires that users and revenue call for.' },
+  { g: 'team', id: 'coreFTE', label: 'Core team', suf: 'FTE', min: 0, max: 50, step: 0.5, def: 1.5, help: 'Team size once post-launch hiring is done, before the hires that users call for and revenue pays for.' },
   { g: 'team', id: 'hireRamp', label: 'Months to hire', suf: 'mo', min: 1, max: 24, step: 1, def: 6, help: 'How long it takes to grow from the pre-launch team to the core team.' },
   { g: 'team', id: 'custPerFTE', label: 'Users per hire', min: 0, max: 100000, step: 10, def: 24000, help: 'Adds one person in support and operations for every this-many active users (paying and free). Products that need hands-on help need far fewer customers per hire. 0 turns it off.' },
-  { g: 'team', id: 'revPerFTE', label: 'Revenue per hire', pre: '$', suf: '/yr', min: 0, max: 2000000, step: 25000, def: 400000, help: 'Adds one person in product, engineering or admin for every this-much yearly revenue. A bigger business needs more than extra support staff. 0 turns it off.' },
-  { g: 'team', id: 'hireLead', label: 'Hire ahead', suf: 'mo', min: 0, max: 12, step: 1, def: 3, help: 'Each of these hires starts this many months before the business reaches the size that calls for them, to allow for recruiting and training. They stay even if customers later leave.' },
+  { g: 'team', id: 'hireShare', label: 'Revenue spent on hires', suf: '%', min: 0, max: 60, step: 1, def: 20, help: 'Share of revenue you put into people beyond the core team and support: product, engineering and admin. One person is added each time this share of yearly revenue covers another cost per FTE. 0 turns it off.' },
+  { g: 'team', id: 'hireLead', label: 'Hire ahead', suf: 'mo', min: 0, max: 12, step: 1, def: 3, help: 'Hires that follow users and revenue start this many months before the business reaches that size, to allow for recruiting and training. They stay even if customers later leave.' },
   { g: 'team', id: 'costFTE', label: 'Cost per FTE', pre: '$', suf: '/yr', min: 0, max: 500000, step: 5000, def: 80000, help: 'Fully loaded cost per person: salary plus benefits, payroll taxes and equipment, usually 1.2–1.4× salary. For founders, use what you need to draw to live on.' },
   { g: 'team', id: 'overhead', label: 'Other costs', pre: '$', suf: '/mo', min: 0, max: 100000, step: 500, def: 1000, help: 'Rent, software, legal, accounting, insurance and other fixed monthly costs.' },
   { g: 'team', id: 'costGrowth', label: 'Cost growth', suf: '%/yr', min: 0, max: 10, step: 0.5, def: 3, help: 'Yearly growth in salaries and other costs (raises, inflation).' },
@@ -908,6 +913,8 @@ function normalize(inp) {
   const m = inp.mods && typeof inp.mods === 'object' ? inp.mods : {};
   for (const k of MODS) if (typeof m[k.id] === 'boolean') out.mods[k.id] = m[k.id];
   if (out.type === 'usage' && inp.costPct == null && inp.costToServe != null && out.price > 0) out.costPct = Math.round(out.costToServe / out.price * 1000) / 10;
+  // An earlier version asked for yearly revenue per hire; turn that into the share of revenue it implies.
+  if (inp.hireShare == null && isFinite(Number(inp.revPerFTE)) && inp.revPerFTE != null) out.hireShare = Number(inp.revPerFTE) > 0 ? Math.min(60, Math.round(out.costFTE / Number(inp.revPerFTE) * 100)) : 0;
   if (!out.mods.upfront) out.mods.physical = false;
   return out;
 }
@@ -953,6 +960,9 @@ function readLink() {
       if (raw === null || raw === '' || !isFinite(v) || v < 0) continue;
       inp[f.id] = f.id === 'horizon' ? Math.min(f.max, Math.max(f.min, Math.round(v))) : v;
     }
+    // Links from an earlier version carry revenue per hire; normalize() converts it.
+    const old = q.get('revPerFTE'), ov = Number(old);
+    if (old !== null && old !== '' && isFinite(ov) && ov >= 0) inp.revPerFTE = ov;
     return normalize(inp);
   } catch (_) { return null; }
 }
@@ -1535,8 +1545,9 @@ function renderMath() {
       churn: [MR(mi('c'), EQ, FR(mn('1'), mt('lifetime')), mo(','), mspace(), S_(a), EQ, S_(MR(a, MI, mn('1'))), PA(mn('1'), MI, mi('c'))), MR(mi('E'), EQ, SUMX(MR(a, EQ, mn('0')), mo('∞')), S_(a))],
       expansion: [MR(SB(mt('spend'), a), EQ, SB(mt('spend'), mn('0')), TI, SP(PA(mn('1'), PL, mi('x')), FR(a, mn('12'))))],
       free: [MR(SB(mi('m'), mi('F')), EQ, FR(MR(mt('views'), TI, mt('eCPM')), mn('1000')), MI, SB(mi('s'), mi('F'))), MR(mt('LTV'), EQ, mi('p'), SB(mt('LTV'), mt('paid')), PL, PA(mn('1'), MI, mi('p')), SB(mi('m'), mi('F')), SB(mi('E'), mi('F')))],
-      team: [MR(sb('FTE', t), EQ, SB(mt('FTE'), mt('pre')), PL, PA(SB(mt('FTE'), mt('core')), MI, SB(mt('FTE'), mt('pre'))), S_(FR(MR(t, MI, mi('ℓ')), SB(mi('R'), mi('h')))), PL, FL(FR(sb('U', t), mi('k'))), PL, FL(FR(MR(mn('12'), sb('V', t)), mi('q')))),
-        MR(sb('U', t), EQ, SB(mi('max'), MR(mi('τ'), mo('≤'), t)), PA(sb('A', MR(mi('τ'), PL, mi('d'))), PL, sb('F', MR(mi('τ'), PL, mi('d')))), mo(','), mspace(), sb('V', t), EQ, SB(mi('max'), MR(mi('τ'), mo('≤'), t)), SB(mt('revenue'), MR(mi('τ'), PL, mi('d'))))],
+      team: [MR(sb('FTE', t), EQ, SB(mt('FTE'), mt('pre')), PL, PA(SB(mt('FTE'), mt('core')), MI, SB(mt('FTE'), mt('pre'))), S_(FR(MR(t, MI, mi('ℓ')), SB(mi('R'), mi('h')))), PL, FL(FR(sb('U', t), mi('k'))), PL, sb('B', t)),
+        MR(sb('U', t), EQ, SB(mi('max'), MR(mi('τ'), mo('≤'), t)), PA(sb('A', MR(mi('τ'), PL, mi('d'))), PL, sb('F', MR(mi('τ'), PL, mi('d'))))),
+        MR(sb('B', t), EQ, SB(mi('max'), MR(mi('τ'), mo('≤'), t)), FL(FR(MR(mi('b'), TI, mn('12'), TI, SB(mt('revenue'), MR(mi('τ'), PL, mi('d')))), SB(mt('salary'), mi('τ')))))],
       cash: [MR(sb('C', t), EQ, SUMX(MR(mi('τ'), EQ, mn('1')), t), SB(mt('cash flow'), mi('τ'))), MR(mt('Cash needed'), EQ, mi('max'), PA(mn('0'), mo(','), MI, SB(mi('min'), t), sb('C', t)))],
     };
     document.querySelectorAll('[data-note]').forEach(el => { el.innerHTML = (eqs[el.dataset.note] || []).map(e => `<div class="mx-eq"><math>${e}</math></div>`).join(''); });
@@ -1648,12 +1659,12 @@ function renderMath() {
         where.push([SB(mi('m'), a), 'a paying customer’s margin in their month a' + (M.expansion ? ', growing with spend' : '')]);
       }
       // customers to cover core team
-      const mbar = ads ? mi('m̄') : mi('m'), byRev = P.revPerFTE > 0;
+      const mbar = ads ? mi('m̄') : mi('m'), byRev = P.hireShare > 0;
       eqs.push(MR(mt(ads ? 'Active users to cover core team' : 'Customers to cover core team'), EQ,
-        FR(MR(mt('core FTE'), TI, FR(mt('salary'), mn('12')), PL, mt('overhead')), MR(mbar, MI, FR(mt('salary'), MR(mn('12'), mi('k'))), ...(byRev ? [MI, FR(MR(mt('salary'), TI, mi('r')), mi('q'))] : []))), EQ,
+        FR(MR(mt('core FTE'), TI, FR(mt('salary'), mn('12')), PL, mt('overhead')), MR(mbar, MI, FR(mt('salary'), MR(mn('12'), mi('k'))), ...(byRev ? [MI, mi('b'), mi('r')] : []))), EQ,
         FR(MR(dec(P.coreFTE, 1), TI, $(P.costFTE / 12), PL, $(P.overhead)), MR(ads ? $2(U.activeMargin) : $2(U.margin), MI, $2(U.staffUsers), ...(byRev ? [MI, $2(U.staffRev)] : []))), EQ, isFinite(U.beCust) ? n(U.beCust) : mt('never')));
       where.push([mi('k'), P.custPerFTE > 0 ? `${ads ? 'active users' : 'customers'} per support or operations hire (${num(P.custPerFTE)})` : 'customers per support hire (off)']);
-      if (byRev) where.push([mi('r'), `monthly subscription${ads ? ' and ad' : ''} revenue per ${ads ? 'active user' : 'customer'} (${money(U.activeRev, 2)})`], [mi('q'), `yearly revenue per product, engineering or admin hire (${money(P.revPerFTE)}). Hires come as whole people; this spreads their cost evenly`]);
+      if (byRev) where.push([mi('r'), `monthly subscription${ads ? ' and ad' : ''} revenue per ${ads ? 'active user' : 'customer'} (${money(U.activeRev, 2)})`], [mi('b'), `share of revenue spent on product, engineering and admin hires (${P.hireShare}%). Hires come as whole people; this spreads their cost evenly`]);
       if (ads) where.push([mi('m̄'), 'average monthly margin across active free and paying users, weighted by how long each stays']);
       eqs.push(MR(mt('Lifetime profit after CAC'), EQ, mt('LTV'), MI, mt('CAC'), EQ, $2(U.ltv), MI, $2(P.cac), EQ, $2(U.ltv - P.cac)));
       blocks.push(mxBlock('Over a lifetime', eqs, where, 'These per-customer figures use today’s price and costs. The month-by-month charts also apply price and cost growth.'));
@@ -1739,22 +1750,28 @@ function renderMath() {
   {
     const k = mi('k');
     const x = Math.max(0, Math.min(1, (H - R.launch) / Math.max(1, P.hireRamp)));
-    const q = mi('q'), d = mi('d'), tau = mi('τ'), td = MR(tau, PL, d), mx = SB(mi('max'), MR(tau, mo('≤'), t));
-    const byUsers = P.custPerFTE > 0, byRev = P.revPerFTE > 0, lead = Math.max(0, Math.round(P.hireLead || 0));
+    const b = mi('b'), d = mi('d'), tau = mi('τ'), td = MR(tau, PL, d), mx = SB(mi('max'), MR(tau, mo('≤'), t));
+    const byUsers = P.custPerFTE > 0, byRev = P.hireShare > 0, lead = Math.max(0, Math.round(P.hireLead || 0));
     const who = ads ? 'active users' : 'customers';
+    // The month that set the latest revenue-funded hire, or this month if there is none yet.
+    const set = end.revSet || { m: H, rev: end.aheadRev, cost: P.costFTE * end.costIdx };
     const eqs = [
-      MR(sub('FTE', t), EQ, SB(mt('FTE'), mt('pre')), PL, PA(SB(mt('FTE'), mt('core')), MI, SB(mt('FTE'), mt('pre'))), S_(FR(MR(t, MI, mi('ℓ')), SB(mi('R'), mi('h')))), PL, FL(FR(sub('U', t), k)), PL, FL(FR(MR(mn('12'), sub('V', t)), q))),
-      MR(sub('U', t), EQ, mx, ads ? PA(sub('A', td), PL, sub('F', td)) : sub('A', td), mo(','), mspace(), sub('V', t), EQ, mx, SB(mt('revenue'), td)),
+      MR(sub('FTE', t), EQ, SB(mt('FTE'), mt('pre')), PL, PA(SB(mt('FTE'), mt('core')), MI, SB(mt('FTE'), mt('pre'))), S_(FR(MR(t, MI, mi('ℓ')), SB(mi('R'), mi('h')))), PL, FL(FR(sub('U', t), k)), PL, sub('B', t)),
+      MR(sub('U', t), EQ, mx, ads ? PA(sub('A', td), PL, sub('F', td)) : sub('A', td)),
+      MR(sub('B', t), EQ, mx, FL(FR(MR(b, TI, mn('12'), TI, SB(mt('revenue'), td)), SB(mt('salary'), tau)))),
     ];
     if (H > R.launch) eqs.push(MR(SB(mt('FTE'), T), EQ, dec(P.preFTE, 1), PL, dec(P.coreFTE - P.preFTE, 1), TI, dec(Sval(x), 3),
-      ...(byUsers ? [PL, FL(FR(n(end.peakUsers), n(P.custPerFTE)))] : []), ...(byRev ? [PL, FL(FR(MR(mn('12'), TI, $(end.peakRev / 12)), $(P.revPerFTE)))] : []), EQ, dec(end.fte, 1)));
+      ...(byUsers ? [PL, FL(FR(n(end.peakUsers), n(P.custPerFTE)))] : []), ...(byRev && set.cost > 0 ? [PL, FL(FR(MR(mn(P.hireShare + '%'), TI, mn('12'), TI, $(set.rev)), $(set.cost)))] : []), EQ, dec(end.fte, 1)));
     eqs.push(MR(SB(mt('Payroll'), T), EQ, FR(MR(dec(end.fte, 1), TI, $(P.costFTE), TI, dec(Math.pow(1 + (P.costGrowth || 0) / 100, (H - 1) / 12), 3)), mn('12')), EQ, $(end.payroll)));
     setMx('mx-fte', mxBlock('Team size', eqs, [[SB(mi('R'), mi('h')), 'months to hire the core team'],
       [k, byUsers ? `${who} per support or operations hire` : `${who} per support or operations hire (off)`],
-      [q, byRev ? 'yearly revenue per product, engineering or admin hire' : 'yearly revenue per product, engineering or admin hire (off)'],
+      [b, byRev ? `share of revenue spent on product, engineering and admin hires (${P.hireShare}%)` : 'share of revenue spent on product, engineering and admin hires (off)'],
       [d, `months each hire is made ahead (${lead})`],
-      [sub('U', t), `the most ${who} the business has had by month t + d`], [sub('V', t), 'its highest monthly revenue by month t + d']],
-      'Before launch the team is the pre-launch team. S is the same S-curve as sign-ups. ⌊ ⌋ rounds down to whole people, so a hire is made only once there is a full person’s worth of work.'));
+      [sub('U', t), `the most ${who} the business has had by month t + d`],
+      [sub('B', t), 'product, engineering and admin hires: the most that share of yearly revenue has paid for so far'],
+      [SB(mt('salary'), tau), 'cost per FTE in month τ, after cost growth']],
+      'Before launch the team is the pre-launch team. S is the same S-curve as sign-ups. ⌊ ⌋ rounds down to whole people.'
+      + (byRev && end.revSet ? ` The latest revenue-funded hire was set in month ${set.m}, looking ahead to month ${set.m + lead}.` : '')));
   }
 
   // ----- cash -----
@@ -1781,7 +1798,7 @@ const SENS = [
   ['price', () => P.type === 'usage' ? 'Average spend' : 'Price'], ['upfrontPrice', 'Upfront price', 'upfront'], ['upfrontCost', 'Cost to deliver', 'upfront'],
   ['cac', 'Acquisition cost'], ['lifetime', 'Customer lifetime'], ['growthScale', 'New-customer volume'], ['expansion', () => P.type === 'usage' ? 'Usage growth' : 'Expansion rate', 'expansion'],
   ['annualShare', 'Share on annual plans', 'annual'], ['appFee', 'App store fee', 'platform'], ['costToServe', 'Cost to serve'], ['costPct', 'Cost of usage'], ['cpm', 'Ad eCPM', 'ads'], ['adViews', 'Ad views per user', 'ads'], ['payShare', 'Share who pay', 'ads'], ['freeLifetime', 'Free user lifetime', 'ads'],
-  ['costFTE', 'Cost per FTE'], ['revPerFTE', 'Revenue per hire'], ['overhead', 'Other monthly costs'],
+  ['costFTE', 'Cost per FTE'], ['hireShare', 'Revenue spent on hires'], ['overhead', 'Other monthly costs'],
 ];
 function renderSens() {
   document.getElementById('sm-fund').setAttribute('aria-pressed', sensMetric === 'fund');
